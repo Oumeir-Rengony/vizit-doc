@@ -43,6 +43,9 @@
   --color-missed-foreground: var(--missed-foreground);
   --color-closed: var(--closed);
 
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
+
   --color-logo: var(--logo);
   --color-logo-foreground: var(--logo-foreground);
 
@@ -82,6 +85,9 @@
   --missed: #741230;
   --missed-foreground: #ffffff;
   --closed: #e9efe6;
+
+  --whatsapp: #25d366;
+  --whatsapp-foreground: #15332a;
 
   --logo: #ffb3c1;
   --logo-foreground: #741230;

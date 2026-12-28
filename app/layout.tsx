@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Next, Gabarito } from "next/font/google";
 import Link from "next/link";
 
+import { ContactCard } from "@/components/app/contact-card";
+import { ContactFooter } from "@/components/app/contact-footer";
 import { DemoBar } from "@/components/app/demo-bar";
 import { DiaryGate } from "@/components/app/diary-gate";
 import { DoctorSignature } from "@/components/app/doctor-signature";
@@ -40,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${atkinson.variable} ${gabarito.variable} scroll-pt-32 antialiased`}
+      className={`${atkinson.variable} ${gabarito.variable} scroll-pt-24 antialiased`}
     >
       <body>
         <Toaster>
@@ -61,16 +63,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </Link>
                 <MainNav />
                 <DoctorSignature />
+                <ContactCard />
               </div>
             </div>
-            <div className="min-w-0 pb-24 lg:pb-12">
+            <div className="flex min-w-0 flex-col pb-24 lg:pb-8">
               <DemoBar />
               <main
                 id="content"
-                className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-8 lg:pt-8"
+                className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 sm:px-8 lg:pt-8"
               >
                 <DiaryGate>{children}</DiaryGate>
               </main>
+              <ContactFooter />
             </div>
           </div>
         </Toaster>

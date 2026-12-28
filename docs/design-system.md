@@ -21,6 +21,7 @@ Each colour has one job. Do not borrow it for anything else.
 | Sage | `finished` | A finished visit |
 | Wine | `destructive`, `missed` | No-shows, mistakes and deleting |
 | Closed | `closed` | Calendar hours outside opening hours |
+| WhatsApp green | `whatsapp` | Links that open a WhatsApp chat with the owner, and nothing else |
 | Logo | `logo`, `logo-foreground` | The VizitDoc mark, and nothing else |
 
 Rules:

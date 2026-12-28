@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
+import { showAddedToast } from "@/components/app/added-toast";
 import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { FormSheetContent } from "@/components/app/form-sheet-content";
@@ -14,7 +15,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
-import { toast } from "@/components/ui/toast";
 import { useNow } from "@/lib/diary/clock";
 import { addPatient } from "@/lib/diary/patients";
 import { getDay } from "@/lib/diary/time";
@@ -54,7 +54,7 @@ function AddPatientForm() {
 
     setProblem(result.problem);
     if (result.patientId !== null) {
-      toast.add({ title: `${details.name} added`, type: "success" });
+      showAddedToast(`${details.name} added`);
       router.push(getPatientHref(result.patientId));
     }
   }

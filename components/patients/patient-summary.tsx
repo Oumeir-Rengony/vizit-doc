@@ -85,7 +85,13 @@ function EditSummarySheet({ patient }: { patient: Patient }) {
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger
-        render={<Button variant="outline" size="sm" className="self-start" />}
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-auto min-h-9.5 self-start py-1.5 text-left whitespace-normal"
+          />
+        }
       >
         Edit allergies, conditions and medicines
       </SheetTrigger>
