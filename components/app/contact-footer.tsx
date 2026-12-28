@@ -9,7 +9,11 @@ export function ContactFooter() {
       <Separator />
       {/* The sidebar of a large screen has the contact card instead. */}
       <div className="flex flex-col items-start gap-3 pt-5 lg:hidden">
-        <p className="type-subheading">Run your own practice on VizitDoc</p>
+        <p className="type-subheading">Made for doctors in Mauritius</p>
+        <p className="text-sm">
+          Bookings and patient history in one place. Message me and I&apos;ll
+          help you start.
+        </p>
         <WhatsAppButton />
       </div>
       <p className="pt-5 text-sm">

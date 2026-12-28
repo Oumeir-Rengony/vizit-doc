@@ -8,11 +8,11 @@ export function ContactCard() {
       className="hidden flex-col gap-3 rounded-xl bg-accent p-4 lg:flex"
     >
       <p className="type-subheading text-balance">
-        Run your own practice on VizitDoc
+        Made for doctors in Mauritius
       </p>
       <p className="text-sm">
-        Your patients, your hours, your fees. Message me and I&apos;ll help you
-        get started.
+        Bookings and patient history in one place. Message me and I&apos;ll help
+        you start.
       </p>
       <WhatsAppButton className="w-full px-2" />
     </aside>
