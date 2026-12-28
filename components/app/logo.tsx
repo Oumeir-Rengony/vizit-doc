@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 
-/** The VizitDoc mark and name. The same mark is the browser icon, in `app/icon.svg`. */
+/** The VizitDocter mark and name. The same mark is the browser icon, in `app/icon.svg`. */
 export function Logo() {
   return (
     <span className="type-heading flex items-center gap-[0.26em]">
       <LogoMark className="size-[1.15em]" />
-      VizitDoc
+      VizitDocter
     </span>
   );
 }
@@ -17,11 +17,21 @@ export function LogoMark({ className }: { className?: string }) {
         className="fill-logo"
         d="M100 0H300A100 100 0 0 1 400 100V380A20 20 0 0 1 380 400H100A100 100 0 0 1 0 300V100A100 100 0 0 1 100 0Z"
       />
-      <circle cx="180" cy="116.5" r="38.5" className="fill-logo-foreground" />
+      <g transform="translate(180.1 113.2) rotate(-45)">
+        <path
+          className="fill-logo-foreground"
+          d="M3.6 -20.7H22.2A20.7 20.7 0 0 1 22.2 20.7H3.6Z"
+        />
+        <path
+          className="fill-none stroke-logo-foreground"
+          d="M-7.6 -16.8H-22.2A16.8 16.8 0 0 0 -22.2 16.8H-7.6Z"
+          strokeWidth="7.9"
+        />
+      </g>
       <path
         className="fill-none stroke-logo-foreground"
-        d="M100 193.5L176.5 300L303.5 133.5"
-        strokeWidth="56"
+        d="M100.2 193.7L176.7 300L303.2 133.6"
+        strokeWidth="56.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

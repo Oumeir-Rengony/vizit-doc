@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
   <path fill="#ffb3c1" d="M100 0H300A100 100 0 0 1 400 100V380A20 20 0 0 1 380 400H100A100 100 0 0 1 0 300V100A100 100 0 0 1 100 0Z"/>
-  <circle cx="180" cy="116.5" r="38.5" fill="#741230"/>
-  <path d="M100 193.5L176.5 300L303.5 133.5" fill="none" stroke="#741230" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(180.1 113.2) rotate(-45)">
+    <path fill="#741230" d="M3.6 -20.7H22.2A20.7 20.7 0 0 1 22.2 20.7H3.6Z"/>
+    <path fill="none" stroke="#741230" stroke-width="7.9" d="M-7.6 -16.8H-22.2A16.8 16.8 0 0 0 -22.2 16.8H-7.6Z"/>
+  </g>
+  <path d="M100.2 193.7L176.7 300L303.2 133.6" fill="none" stroke="#741230" stroke-width="56.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

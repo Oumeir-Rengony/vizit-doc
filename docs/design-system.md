@@ -1,4 +1,4 @@
-# VizitDoc design system
+# VizitDocter design system
 
 The tokens live in `app/globals.css`. This file explains what they are for.
 
@@ -22,7 +22,7 @@ Each colour has one job. Do not borrow it for anything else.
 | Wine | `destructive`, `missed` | No-shows, mistakes and deleting |
 | Closed | `closed` | Calendar hours outside opening hours |
 | WhatsApp green | `whatsapp` | Links that open a WhatsApp chat with the owner, and nothing else |
-| Logo | `logo`, `logo-foreground` | The VizitDoc mark, and nothing else |
+| Logo | `logo`, `logo-foreground` | The VizitDocter mark, and nothing else |
 
 Rules:
 
@@ -33,7 +33,7 @@ Rules:
 
 ## Logo
 
-- The mark is a person and a tick inside a speech bubble. The name beside it is set in Gabarito, in the ink colour.
+- The mark is a capsule and a tick inside a speech bubble. The name beside it is set in Gabarito, in the ink colour.
 - In the app, use the `Logo` component. `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` and `app/opengraph-image.png` (the picture in link previews) show the same mark, so change them together.
 - The logo is pink too, so keep it in the header and the footer, away from allergy badges.
 

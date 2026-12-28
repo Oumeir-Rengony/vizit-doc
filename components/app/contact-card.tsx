@@ -4,7 +4,7 @@ import { WhatsAppButton } from "./whatsapp-button";
 export function ContactCard() {
   return (
     <aside
-      aria-label="Get VizitDoc"
+      aria-label="Get VizitDocter"
       className="hidden flex-col gap-3 rounded-xl bg-accent p-4 lg:flex"
     >
       <p className="type-subheading text-balance">
