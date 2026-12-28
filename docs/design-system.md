@@ -1,4 +1,4 @@
-# DocMoris design system
+# VizitDoc design system
 
 The tokens live in `app/globals.css`. This file explains what they are for.
 
@@ -21,6 +21,7 @@ Each colour has one job. Do not borrow it for anything else.
 | Sage | `finished` | A finished visit |
 | Wine | `destructive`, `missed` | No-shows, mistakes and deleting |
 | Closed | `closed` | Calendar hours outside opening hours |
+| Logo | `logo`, `logo-foreground` | The VizitDoc mark, and nothing else |
 
 Rules:
 
@@ -28,6 +29,12 @@ Rules:
 - Use semantic classes such as `bg-waiting`. Do not use raw colours such as `bg-amber-200`.
 - Text needs a contrast of at least 4.5:1 against its surface, and form borders at least 3:1.
 - There is no dark theme yet.
+
+## Logo
+
+- The mark is a person and a tick inside a speech bubble. The name beside it is set in Gabarito, in the ink colour.
+- In the app, use the `Logo` component. `app/icon.svg`, `app/favicon.ico` and `app/apple-icon.png` show the same mark, so change them together.
+- The logo is pink too, so keep it in the header, away from allergy badges.
 
 ## Type
 

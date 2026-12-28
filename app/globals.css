@@ -43,6 +43,9 @@
   --color-missed-foreground: var(--missed-foreground);
   --color-closed: var(--closed);
 
+  --color-logo: var(--logo);
+  --color-logo-foreground: var(--logo-foreground);
+
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.625rem;
@@ -79,6 +82,9 @@
   --missed: #741230;
   --missed-foreground: #ffffff;
   --closed: #e9efe6;
+
+  --logo: #ffb3c1;
+  --logo-foreground: #741230;
 }
 
 @layer base {
