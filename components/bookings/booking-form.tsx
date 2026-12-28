@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -161,6 +162,7 @@ export function BookingForm({ day, onAdded }: BookingFormProps) {
           <input type="hidden" name="clinic" value={clinics[0].id} />
         )}
         <FormProblem problem={problem} />
+        <DemoNotice />
         <Button type="submit" size="lg">
           Add booking
         </Button>

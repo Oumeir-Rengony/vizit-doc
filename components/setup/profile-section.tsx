@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -72,6 +73,7 @@ export function ProfileSection({ doctor }: { doctor: Doctor }) {
             </Field>
           </div>
           <FormProblem problem={problem} />
+          <DemoNotice />
           <Button type="submit" className="self-start">
             Save profile
           </Button>

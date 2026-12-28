@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Next, Gabarito } from "next/font/google";
 import Link from "next/link";
 
+import { DemoBar } from "@/components/app/demo-bar";
 import { DiaryGate } from "@/components/app/diary-gate";
 import { DoctorSignature } from "@/components/app/doctor-signature";
 import { Logo } from "@/components/app/logo";
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${atkinson.variable} ${gabarito.variable} antialiased`}
+      className={`${atkinson.variable} ${gabarito.variable} scroll-pt-24 antialiased`}
     >
       <body>
         <Toaster>
@@ -58,10 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
             </div>
             <div className="min-w-0 pb-24 lg:pb-12">
-              <p className="border-b bg-muted px-4 py-1.5 text-sm sm:px-8">
-                Demo. Everyone here is made up, no messages are sent, and
-                changes are lost when you reload.
-              </p>
+              <DemoBar />
               <main
                 id="content"
                 className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-8 lg:pt-8"

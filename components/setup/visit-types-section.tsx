@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -19,6 +20,7 @@ export function VisitTypesSection({ visitTypes }: { visitTypes: VisitType[] }) {
   return (
     <SetupSection id="visits" title="Visits and fees">
       <p>The first one is selected when you add a booking.</p>
+      <DemoNotice />
       <ul className="w-full">
         {activeVisitTypes.map((visitType) => (
           <li key={visitType.id} className="border-t py-4">

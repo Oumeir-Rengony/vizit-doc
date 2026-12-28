@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { FormSheetContent } from "@/components/app/form-sheet-content";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,7 @@ function AddPatientForm() {
           <ConsultationFields idPrefix="first" />
         </FieldSet>
         <FormProblem problem={problem} />
+        <DemoNotice />
         <Button type="submit" size="lg">
           Add patient
         </Button>

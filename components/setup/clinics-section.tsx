@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { FormSheetContent } from "@/components/app/form-sheet-content";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ function ClinicForm({ onAdded }: { onAdded: () => void }) {
           <Input id="clinic-phone" name="phone" type="tel" maxLength={30} />
         </Field>
         <FormProblem problem={problem} />
+        <DemoNotice />
         <Button type="submit" size="lg">
           Add place
         </Button>

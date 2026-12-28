@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
@@ -37,6 +38,7 @@ export function ConsultationForm({
       <FieldGroup>
         <ConsultationFields idPrefix={idPrefix} details={details} />
         <FormProblem problem={problem} />
+        <DemoNotice />
         <div className="flex flex-wrap gap-2">
           <Button type="submit">Save consultation</Button>
           <Button type="button" variant="ghost" onClick={onCancel}>

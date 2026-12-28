@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { FormSheetContent } from "@/components/app/form-sheet-content";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -123,6 +124,7 @@ function EditSummarySheet({ patient }: { patient: Patient }) {
                 defaultValue={patient.medicines}
               />
             </Field>
+            <DemoNotice />
             <Button type="submit" size="lg">
               Save medical summary
             </Button>

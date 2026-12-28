@@ -13,7 +13,7 @@ Each colour has one job. Do not borrow it for anything else.
 | Colour | Tokens | Its one job |
 |---|---|---|
 | Paper | `background`, `card` | The page, and the surfaces on it |
-| Ink | `foreground`, `muted-foreground` | Text |
+| Ink | `foreground`, `muted-foreground` | Text, and the demo bar |
 | Cane green | `primary`, `ring` | Things you can press, keyboard focus, and bookings still to come |
 | Leaf | `accent`, `secondary`, `muted` | The current page, hover, quiet surfaces |
 | Lychee pink | `allergy` | Allergies, and nothing else |
@@ -57,6 +57,7 @@ The base size is 17px. Nothing goes below 14px.
 - Lists are rows with a line between them, not cards. A card is for a group of facts, such as the summary of a patient.
 - Forms open in a panel on the right, so the diary stays in place behind them.
 - On a small screen, the main menu sits along the bottom.
+- The demo bar is solid ink and stays at the top while scrolling. It is loud without borrowing a status colour. Every form that saves something also shows `DemoNotice` just above its button, because a form can cover the bar. Remove both when the diary saves real data.
 
 ## Writing
 
