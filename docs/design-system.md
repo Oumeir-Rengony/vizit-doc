@@ -1,0 +1,58 @@
+# DocMoris design system
+
+The tokens live in `app/globals.css`. This file explains what they are for.
+
+## Idea
+
+A doctor glances at this screen between two patients. The page should answer two questions at once: who is waiting, and is there anything dangerous to know about them. So most of the screen is quiet, and strong colour means something.
+
+## Colour
+
+Each colour has one job. Do not borrow it for anything else.
+
+| Colour | Tokens | Its one job |
+|---|---|---|
+| Paper | `background`, `card` | The page, and the surfaces on it |
+| Ink | `foreground`, `muted-foreground` | Text |
+| Cane green | `primary`, `ring` | Things you can press, keyboard focus, and bookings still to come |
+| Leaf | `accent`, `secondary`, `muted` | The current page, hover, quiet surfaces |
+| Lychee pink | `allergy` | Allergies, and nothing else |
+| Mango | `waiting` | A patient who has arrived and is waiting, and the current time |
+| Sage | `finished` | A finished visit |
+| Wine | `destructive`, `missed` | No-shows, mistakes and deleting |
+| Closed | `closed` | Calendar hours outside opening hours |
+
+Rules:
+
+- Status is always written as a word too. Colour is never the only sign.
+- Use semantic classes such as `bg-waiting`. Do not use raw colours such as `bg-amber-200`.
+- Text needs a contrast of at least 4.5:1 against its surface, and form borders at least 3:1.
+- There is no dark theme yet.
+
+## Type
+
+- **Gabarito** for headings and appointment times.
+- **Atkinson Hyperlegible Next** for everything else. It keeps 0 and O, and 1 and l, apart, which matters for doses and phone numbers.
+
+| Role | Class |
+|---|---|
+| Page title | `type-title` |
+| Section heading | `type-heading` |
+| Small heading | `type-subheading` |
+| Appointment time | `type-time` |
+
+The base size is 17px. Nothing goes below 14px.
+
+## Controls and layout
+
+- Buttons and inputs are at least 40px high, so they work on a phone or tablet.
+- One filled button per group, for the most likely next step. The rest are outlined or plain.
+- Lists are rows with a line between them, not cards. A card is for a group of facts, such as the summary of a patient.
+- Forms open in a panel on the right, so the diary stays in place behind them.
+- On a small screen, the main menu sits along the bottom.
+
+## Writing
+
+- Say what happens: "Add booking", then "Booking added".
+- An error says what is wrong and what to do next.
+- Sentence case everywhere.

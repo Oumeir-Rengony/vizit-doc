@@ -1,3 +1,27 @@
+# Project Agent Instructions
+
+## Global guidelines
+
+Before starting work, read the global agent guidelines at `~/AGENTS.md` and follow them. If they conflict with this file, this file wins.
+
+## Global skills
+
+When a task matches an entry in the Skill Routing Table in `~/AGENTS.md`, load the listed skill before writing code. Only load the skills the task needs.
+
+If your tool does not load skills automatically, read `<skill-name>/SKILL.md` from the first of these folders that has it:
+
+1. `~/.agents/skills/`
+2. `~/.claude/skills/`
+3. `~/.codex/skills/`
+
+## React code
+
+Before writing, changing, or reviewing a React component or hook, read `docs/react-compiler.md` and follow it. This applies even when the React Compiler is turned off in `next.config.ts`.
+
+Before finishing, check your changes against the "Review checklist" in that guide. Skip only the compiler check item when the compiler is turned off.
+
+If a skill gives conflicting React advice, such as adding `memo`, `useMemo` or `useCallback` by default, follow the guide.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

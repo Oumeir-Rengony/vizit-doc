@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { StatusBadge } from "@/components/bookings/status-badge";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { addConsultation, saveConsultation } from "@/lib/diary/patients";
+import { getCurrentStatus, type VisitTiming } from "@/lib/diary/status";
+import { formatDate, getDay, getTimeOfDay } from "@/lib/diary/time";
+import type {
+  ActionResult,
+  Appointment,
+  Consultation,
+  ConsultationDetails,
+} from "@/lib/diary/types";
+
+import { ConsultationForm } from "./consultation-form";
+import { DeleteConsultation } from "./delete-consultation";
+
+type HistoryEntryProps = {
+  patientId: number;
+  title: string;
+  seenAt: number;
+  timing: VisitTiming;
+  /** Null for a consultation without a booking. */
+  appointment: Appointment | null;
+  /** Null until the doctor writes something about the visit. */
+  consultation: Consultation | null;
+  isOpenAtFirst: boolean;
+};
+
+export function HistoryEntry({
+  patientId,
+  title,
+  seenAt,
+  timing,
+  appointment,
+  consultation,
+  isOpenAtFirst,
+}: HistoryEntryProps) {
+  const entryRef = useRef<HTMLLIElement>(null);
+  const [isEditing, setIsEditing] = useState(isOpenAtFirst);
+
+  // The link to a visit can point to an entry far down the history.
+  useEffect(() => {
+    if (isOpenAtFirst) {
+      entryRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [isOpenAtFirst]);
+
+  function handleSave(details: ConsultationDetails): ActionResult {
+    let result: ActionResult;
+    if (consultation) {
+      result = saveConsultation(consultation.id, details);
+    } else {
+      const appointmentId = appointment ? appointment.id : null;
+      result = addConsultation({ patientId, appointmentId, seenAt }, details);
+    }
+
+    if (result.problem === null) {
+      setIsEditing(false);
+      toast.add({ title: "Consultation saved", type: "success" });
+    }
+    return result;
+  }
+
+  const date = formatDate(getDay(seenAt));
+  const status = appointment
+    ? getCurrentStatus(appointment.status, timing)
+    : "completed";
+  const idPrefix = appointment
+    ? `visit-${appointment.id}`
+    : `consultation-${consultation?.id}`;
+
+  return (
+    <li
+      ref={entryRef}
+      className="grid scroll-mt-4 gap-x-6 gap-y-2 border-t py-5 md:grid-cols-[7.5rem_minmax(0,1fr)]"
+    >
+      <p className="flex gap-2 md:flex-col md:gap-0">
+        <span className="font-semibold">{date}</span>
+        <span className="text-muted-foreground">{getTimeOfDay(seenAt)}</span>
+      </p>
+      <div className="flex min-w-0 flex-col gap-3">
+        <h3 className="type-subheading flex flex-wrap items-center gap-2">
+          {title}
+          {status === "completed" ? null : (
+            <StatusBadge status={status} timing={timing} />
+          )}
+        </h3>
+        {isEditing ? (
+          <ConsultationForm
+            idPrefix={idPrefix}
+            details={consultation ?? undefined}
+            onSave={handleSave}
+            onCancel={() => setIsEditing(false)}
+          />
+        ) : null}
+        {!isEditing && consultation ? (
+          <>
+            <ConsultationText consultation={consultation} />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setIsEditing(true)}
+              >
+                Edit
+              </Button>
+              <DeleteConsultation
+                consultationId={consultation.id}
+                date={date}
+              />
+            </div>
+          </>
+        ) : null}
+        {!isEditing && !consultation ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="self-start"
+            onClick={() => setIsEditing(true)}
+          >
+            Add issue, diagnosis and medication
+          </Button>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function ConsultationText({ consultation }: { consultation: Consultation }) {
+  return (
+    <dl className="grid gap-x-4 gap-y-1 wrap-anywhere whitespace-pre-line sm:grid-cols-[9rem_minmax(0,1fr)] [&_dt]:text-muted-foreground">
+      <dt>Issue</dt>
+      <dd>{consultation.issue || "Not recorded"}</dd>
+      <dt>Diagnosis</dt>
+      <dd>{consultation.diagnosis || "Not recorded"}</dd>
+      <dt>Medication given</dt>
+      <dd>{consultation.medication || "None"}</dd>
+    </dl>
+  );
+}
