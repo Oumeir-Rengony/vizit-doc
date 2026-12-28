@@ -35,6 +35,7 @@ Rules:
 
 - The mark is a capsule and a tick inside a speech bubble. The name beside it is set in Gabarito, in the ink colour.
 - In the app, use the `Logo` component. `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` and `app/opengraph-image.png` (the picture in link previews) show the same mark, so change them together.
+- Only the footer mark moves (`AnimatedLogoMark`). It rests as the normal logo, and stays still for people who ask for less motion.
 - The logo is pink too, so keep it in the header and the footer, away from allergy badges.
 
 ## Type

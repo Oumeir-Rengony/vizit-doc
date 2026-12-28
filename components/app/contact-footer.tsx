@@ -1,6 +1,6 @@
 import { CONTACT_NUMBER, WHATSAPP_HREF } from "@/lib/contact";
 
-import { LogoMark } from "./logo";
+import { AnimatedLogoMark } from "./animated-logo-mark";
 import { WhatsAppButton } from "./whatsapp-button";
 
 /** The last thing on every page. The padding at the bottom clears the phone menu. */
@@ -8,7 +8,7 @@ export function ContactFooter() {
   return (
     <footer className="overflow-hidden bg-foreground pb-20 text-background lg:pb-0">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-8 md:flex-row md:items-center md:justify-between md:gap-12 md:py-14">
-        <LogoMark className="size-20 md:order-last md:size-60" />
+        <AnimatedLogoMark className="size-36 md:order-last md:size-60" />
         <div className="flex max-w-xl flex-col items-start gap-4">
           <p className="type-title text-balance">
             Want this for your real patients?

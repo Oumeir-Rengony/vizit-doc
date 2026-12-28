@@ -145,3 +145,128 @@
     var(--accent) 6px 12px
   );
 }
+
+/*
+ * The logo in the footer: the capsule shakes, opens, pours into the tick and
+ * closes again. Distances are in the units of the logo, which is 400 wide.
+ */
+.logo-dot {
+  opacity: 0;
+}
+
+.logo-capsule-top,
+.logo-capsule-bottom,
+.logo-tick,
+.logo-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-animation[data-playing] .logo-capsule-top {
+    animation: capsule-top-open 4s ease-in-out;
+  }
+  .logo-animation[data-playing] .logo-capsule-bottom {
+    animation: capsule-bottom-open 4s ease-in-out;
+  }
+  .logo-animation[data-playing] .logo-tick {
+    animation: tick-catch 0.17s ease-out 2.3s 5;
+  }
+  .logo-animation[data-playing] .logo-dot {
+    animation: dot-fall 1.5s ease-in var(--delay) both;
+  }
+  .logo-dot:nth-child(1) {
+    --start: translate(-2px, -118px);
+    --end: translate(-13px, 72px);
+    --delay: 0.9s;
+  }
+  .logo-dot:nth-child(2) {
+    --start: translate(4px, -88px);
+    --end: translate(0, 102px);
+    --delay: 1.06s;
+  }
+  .logo-dot:nth-child(3) {
+    --start: translate(2px, -65px);
+    --end: translate(-14px, 125px);
+    --delay: 1.22s;
+  }
+  .logo-dot:nth-child(4) {
+    --start: translate(-6px, -45px);
+    --end: translate(-24px, 145px);
+    --delay: 1.38s;
+  }
+  .logo-dot:nth-child(5) {
+    --start: translate(-6px, -27px);
+    --end: translate(-18px, 163px);
+    --delay: 1.54s;
+  }
+}
+
+@keyframes capsule-top-open {
+  0%,
+  100% {
+    transform: none;
+  }
+  4%,
+  12% {
+    transform: rotate(-16deg);
+  }
+  8%,
+  16% {
+    transform: rotate(16deg);
+  }
+  26%,
+  74% {
+    transform: translate(19.7px, -30.3px) rotate(-5deg);
+  }
+  86% {
+    transform: none;
+  }
+}
+
+@keyframes capsule-bottom-open {
+  0%,
+  100% {
+    transform: none;
+  }
+  4%,
+  12% {
+    transform: rotate(-16deg);
+  }
+  8%,
+  16% {
+    transform: rotate(16deg);
+  }
+  26%,
+  74% {
+    transform: translate(-10.6px, -24px) rotate(24deg);
+  }
+  86% {
+    transform: none;
+  }
+}
+
+/* A dot appears in the open capsule and ends hidden behind the tick. */
+@keyframes dot-fall {
+  0% {
+    opacity: 0;
+    transform: var(--start) scale(0.3);
+  }
+  16% {
+    opacity: 1;
+    transform: var(--start);
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: var(--end);
+  }
+}
+
+@keyframes tick-catch {
+  40% {
+    transform: translateY(7px);
+  }
+}
