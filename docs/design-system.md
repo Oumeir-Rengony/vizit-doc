@@ -13,7 +13,7 @@ Each colour has one job. Do not borrow it for anything else.
 | Colour | Tokens | Its one job |
 |---|---|---|
 | Paper | `background`, `card` | The page, and the surfaces on it |
-| Ink | `foreground`, `muted-foreground` | Text, and the demo bar |
+| Ink | `foreground`, `muted-foreground` | Text, the demo bar and the footer |
 | Cane green | `primary`, `ring` | Things you can press, keyboard focus, and bookings still to come |
 | Leaf | `accent`, `secondary`, `muted` | The current page, hover, quiet surfaces |
 | Lychee pink | `allergy` | Allergies, and nothing else |
@@ -35,7 +35,7 @@ Rules:
 
 - The mark is a person and a tick inside a speech bubble. The name beside it is set in Gabarito, in the ink colour.
 - In the app, use the `Logo` component. `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` and `app/opengraph-image.png` (the picture in link previews) show the same mark, so change them together.
-- The logo is pink too, so keep it in the header, away from allergy badges.
+- The logo is pink too, so keep it in the header and the footer, away from allergy badges.
 
 ## Type
 

@@ -66,11 +66,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <ContactCard />
               </div>
             </div>
-            <div className="flex min-w-0 flex-col pb-24 lg:pb-8">
+            <div className="flex min-w-0 flex-col">
               <DemoBar />
               <main
                 id="content"
-                className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 sm:px-8 lg:pt-8"
+                className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-16 sm:px-8 lg:pt-8"
               >
                 <DiaryGate>{children}</DiaryGate>
               </main>
