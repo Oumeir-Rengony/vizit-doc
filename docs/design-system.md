@@ -33,7 +33,7 @@ Rules:
 ## Logo
 
 - The mark is a person and a tick inside a speech bubble. The name beside it is set in Gabarito, in the ink colour.
-- In the app, use the `Logo` component. `app/icon.svg`, `app/favicon.ico` and `app/apple-icon.png` show the same mark, so change them together.
+- In the app, use the `Logo` component. `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` and `app/opengraph-image.png` (the picture in link previews) show the same mark, so change them together.
 - The logo is pink too, so keep it in the header, away from allergy badges.
 
 ## Type

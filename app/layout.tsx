@@ -26,8 +26,13 @@ const gabarito = Gabarito({
 });
 
 export const metadata: Metadata = {
+  // Link previews need full addresses, so change this if the site moves.
+  metadataBase: new URL("https://vizitdoc.vercel.app"),
   title: { default: "VizitDoc", template: "%s | VizitDoc" },
   description: "A doctor's diary and patient records.",
+  // The preview picture is app/opengraph-image.png.
+  openGraph: { siteName: "VizitDoc", type: "website", locale: "en_GB" },
+  twitter: { card: "summary_large_image" },
   robots: { index: false },
 };
 
@@ -35,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${atkinson.variable} ${gabarito.variable} scroll-pt-24 antialiased`}
+      className={`${atkinson.variable} ${gabarito.variable} scroll-pt-32 antialiased`}
     >
       <body>
         <Toaster>
