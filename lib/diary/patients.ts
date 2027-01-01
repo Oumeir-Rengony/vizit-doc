@@ -1,9 +1,11 @@
 import { createPatient, findPatient } from "./bookings";
+import { findFeeProblem } from "./fee";
 import { cleanPhone } from "./phone";
 import { getDiary, updateDiary } from "./store";
 import { getDay, isDay } from "./time";
 import type {
   ActionResult,
+  Appointment,
   Consultation,
   ConsultationDetails,
   Patient,
@@ -143,6 +145,33 @@ export function saveMedicalSummary(patientId: number, summary: MedicalSummary) {
   updatePatient(patientId, summary);
 }
 
+function findConsultationProblem(
+  details: ConsultationDetails,
+  appointmentId: number | null,
+  feeInRupees: number | null,
+): string | null {
+  if (isEmptyConsultation(details)) return PROBLEMS.consultation;
+
+  const booking = getDiary().appointments.find(
+    (appointment) => appointment.id === appointmentId,
+  );
+  if (!booking) return null;
+  return findFeeProblem({ visitTypeId: booking.visitTypeId, feeInRupees });
+}
+
+/** The bookings, with a new fee for the one that the patient was seen for. */
+function changeFee(
+  appointments: Appointment[],
+  appointmentId: number | null,
+  feeInRupees: number | null,
+): Appointment[] {
+  return appointments.map((appointment) =>
+    appointment.id === appointmentId
+      ? { ...appointment, feeInRupees }
+      : appointment,
+  );
+}
+
 type ConsultationTarget = {
   patientId: number;
   /** Null when the patient was seen without a booking. */
@@ -154,10 +183,13 @@ type ConsultationTarget = {
 export function addConsultation(
   { patientId, appointmentId, seenAt }: ConsultationTarget,
   details: ConsultationDetails,
+  /** The fee of the booking. Ignored when there is no booking. */
+  feeInRupees: number | null,
 ): ActionResult {
-  if (isEmptyConsultation(details)) return { problem: PROBLEMS.consultation };
+  const problem = findConsultationProblem(details, appointmentId, feeInRupees);
+  if (problem !== null) return { problem };
 
-  const { consultations, nextId } = getDiary();
+  const { appointments, consultations, nextId } = getDiary();
   const consultation: Consultation = {
     ...details,
     id: nextId,
@@ -166,6 +198,7 @@ export function addConsultation(
     createdAt: seenAt,
   };
   updateDiary({
+    appointments: changeFee(appointments, appointmentId, feeInRupees),
     consultations: [...consultations, consultation],
     nextId: nextId + 1,
   });
@@ -173,13 +206,17 @@ export function addConsultation(
 }
 
 export function saveConsultation(
-  consultationId: number,
+  { id: consultationId, appointmentId }: Consultation,
   details: ConsultationDetails,
+  /** The fee of the booking. Ignored when there is no booking. */
+  feeInRupees: number | null,
 ): ActionResult {
-  if (isEmptyConsultation(details)) return { problem: PROBLEMS.consultation };
+  const problem = findConsultationProblem(details, appointmentId, feeInRupees);
+  if (problem !== null) return { problem };
 
-  const { consultations } = getDiary();
+  const { appointments, consultations } = getDiary();
   updateDiary({
+    appointments: changeFee(appointments, appointmentId, feeInRupees),
     consultations: consultations.map((consultation) =>
       consultation.id === consultationId
         ? { ...consultation, ...details }

@@ -264,6 +264,7 @@ export function createDemoDiary(now: number): Diary {
       ...visit,
       id: takeId(),
       visitTypeId: visitType.id,
+      feeInRupees: visitType.feeInRupees,
       endsAt: visit.startsAt + DEMO_MINUTES[visitType.name] * MINUTE_MS,
     };
     appointments.push(appointment);

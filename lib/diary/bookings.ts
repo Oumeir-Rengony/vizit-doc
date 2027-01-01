@@ -1,3 +1,4 @@
+import { findFeeProblem } from "./fee";
 import { cleanPhone } from "./phone";
 import {
   describeBreaks,
@@ -22,6 +23,8 @@ export type BookingDetails = {
   source: BookingSource;
   /** Null when Setup has no visits to choose from. */
   visitTypeId: number | null;
+  /** Null when there is no visit. */
+  feeInRupees: number | null;
   clinicId: number | null;
   day: string;
   start: string;
@@ -64,6 +67,8 @@ export function addBooking(booking: NewBooking): ActionResult {
     (candidate) => candidate.id === clinicId && candidate.isActive,
   );
   if (!clinic) return { problem: PROBLEMS.fields };
+  const feeProblem = findFeeProblem(booking);
+  if (feeProblem !== null) return { problem: feeProblem };
 
   const phone = cleanPhone(booking.phone);
   if (knownPatientId === null) {
@@ -97,6 +102,7 @@ export function addBooking(booking: NewBooking): ActionResult {
     id: nextId,
     clinicId: clinic.id,
     visitTypeId: booking.visitTypeId,
+    feeInRupees: booking.feeInRupees,
     patientId,
     startsAt: toTime(day, start),
     endsAt: toTime(day, end),
@@ -116,7 +122,8 @@ export function changeBooking(
   details: BookingDetails,
 ): ActionResult {
   const { appointments, clinics } = getDiary();
-  const { day, start, end, source, visitTypeId, clinicId } = details;
+  const { day, start, end, source, visitTypeId, feeInRupees, clinicId } =
+    details;
   const booking = appointments.find(
     (appointment) => appointment.id === appointmentId,
   );
@@ -138,6 +145,8 @@ export function changeBooking(
       (candidate.isActive || candidate.id === booking.clinicId),
   );
   if (!clinic) return { problem: PROBLEMS.fields };
+  const feeProblem = findFeeProblem(details);
+  if (feeProblem !== null) return { problem: feeProblem };
 
   const startsAt = toTime(day, start);
   const endsAt = toTime(day, end);
@@ -159,6 +168,7 @@ export function changeBooking(
             ...appointment,
             clinicId: clinic.id,
             visitTypeId,
+            feeInRupees,
             source,
             startsAt,
             endsAt,

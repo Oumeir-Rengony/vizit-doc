@@ -14,6 +14,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { formatFee } from "@/lib/diary/fee";
 import { describeAllergies } from "@/lib/diary/patients";
 import { getCurrentStatus, type VisitTiming } from "@/lib/diary/status";
 import {
@@ -138,6 +139,12 @@ export function CalendarVisit({
           ) : null}
           <dt>Location</dt>
           <dd>{clinic.name}</dd>
+          {appointment.feeInRupees === null ? null : (
+            <>
+              <dt>Fee</dt>
+              <dd>{formatFee(appointment.feeInRupees)}</dd>
+            </>
+          )}
           {consultation ? (
             <>
               <dt>Issue</dt>

@@ -1,3 +1,4 @@
+import { isValidFee } from "./fee";
 import { getDiary, updateDiary } from "./store";
 import { isTimeOfDay } from "./time";
 import type {
@@ -229,9 +230,7 @@ export function saveVisitType(
   visitTypeId: number | null,
   { name, feeInRupees }: VisitTypeDetails,
 ): ActionResult {
-  const isFeeValid =
-    feeInRupees !== null && feeInRupees >= 0 && feeInRupees <= 1_000_000;
-  if (!name || !isFeeValid) {
+  if (!name || !isValidFee(feeInRupees)) {
     return { problem: PROBLEMS.visit };
   }
 

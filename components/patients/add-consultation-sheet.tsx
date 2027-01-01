@@ -17,7 +17,7 @@ export function AddConsultationSheet({ patientId }: { patientId: number }) {
 
   function handleSave(details: ConsultationDetails): ActionResult {
     const target = { patientId, appointmentId: null, seenAt: Date.now() };
-    const result = addConsultation(target, details);
+    const result = addConsultation(target, details, null);
     if (result.problem === null) {
       setIsOpen(false);
       toast.add({ title: "Consultation saved", type: "success" });
@@ -34,6 +34,7 @@ export function AddConsultationSheet({ patientId }: { patientId: number }) {
       >
         <ConsultationForm
           idPrefix="new"
+          appointment={null}
           onSave={handleSave}
           onCancel={() => setIsOpen(false)}
         />

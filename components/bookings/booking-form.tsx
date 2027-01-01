@@ -24,6 +24,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { toast } from "@/components/ui/toast";
 import { type BookingDetails, unblockTime } from "@/lib/diary/bookings";
 import { useNow } from "@/lib/diary/clock";
+import { getInteger } from "@/lib/diary/form";
 import {
   getSessions,
   findNearestSession,
@@ -48,6 +49,7 @@ import type {
   Appointment,
   BookingSource,
   Diary,
+  VisitType,
 } from "@/lib/diary/types";
 import { getVisits, type Visit } from "@/lib/diary/visits";
 
@@ -113,6 +115,11 @@ export function BookingForm({
   const [visitTypeId, setVisitTypeId] = useState(() => {
     if (booking) return booking.visitTypeId;
     return visitTypeOptions.length > 0 ? visitTypeOptions[0].id : null;
+  });
+  // Kept as text, because the field is empty while the doctor is retyping it.
+  const [fee, setFee] = useState(() => {
+    if (booking) return toFeeText(booking.feeInRupees);
+    return getUsualFee(visitTypeOptions, visitTypeId);
   });
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -181,6 +188,7 @@ export function BookingForm({
     const result = onSave(form, {
       source,
       visitTypeId,
+      feeInRupees: getInteger(form, "fee"),
       clinicId,
       day,
       start,
@@ -190,6 +198,18 @@ export function BookingForm({
     if (result.problem === null) {
       setDiaryBeforeSaving(diary);
     }
+  }
+
+  // Each visit has its own usual fee, so a new visit starts from that again.
+  function handleVisitTypeChange(newVisitTypeId: number) {
+    setVisitTypeId(newVisitTypeId);
+    setFee(getUsualFee(visitTypeOptions, newVisitTypeId));
+    setProblem(null);
+  }
+
+  function handleFeeChange(newFee: string) {
+    setFee(newFee);
+    setProblem(null);
   }
 
   // An old problem would contradict what the form now says about the time.
@@ -255,27 +275,43 @@ export function BookingForm({
           </ToggleGroup>
         </FieldSet>
         {visitTypeOptions.length > 0 ? (
-          <Field>
-            <FieldLabel htmlFor="booking-visit">Visit</FieldLabel>
-            <NativeSelect
-              id="booking-visit"
-              className="w-full"
-              required
-              value={visitTypeId ?? ""}
-              onChange={(event) => setVisitTypeId(Number(event.target.value))}
-            >
-              {visitTypeId === null ? (
-                <NativeSelectOption value="" disabled>
-                  Choose a visit
-                </NativeSelectOption>
-              ) : null}
-              {visitTypeOptions.map((visitType) => (
-                <NativeSelectOption key={visitType.id} value={visitType.id}>
-                  {visitType.name}, Rs {visitType.feeInRupees}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
+          <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+            <Field>
+              <FieldLabel htmlFor="booking-visit">Visit</FieldLabel>
+              <NativeSelect
+                id="booking-visit"
+                className="w-full"
+                required
+                value={visitTypeId ?? ""}
+                onChange={(event) =>
+                  handleVisitTypeChange(Number(event.target.value))
+                }
+              >
+                {visitTypeId === null ? (
+                  <NativeSelectOption value="" disabled>
+                    Choose a visit
+                  </NativeSelectOption>
+                ) : null}
+                {visitTypeOptions.map((visitType) => (
+                  <NativeSelectOption key={visitType.id} value={visitType.id}>
+                    {visitType.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="booking-fee">Fee, Rs</FieldLabel>
+              <Input
+                id="booking-fee"
+                name="fee"
+                type="number"
+                min={0}
+                required
+                value={fee}
+                onChange={(event) => handleFeeChange(event.target.value)}
+              />
+            </Field>
+          </div>
         ) : null}
         <Field>
           <FieldLabel htmlFor="booking-day">Date</FieldLabel>
@@ -411,6 +447,21 @@ function TravelReminder({
       ) : null}
     </div>
   );
+}
+
+function toFeeText(feeInRupees: number | null): string {
+  return feeInRupees === null ? "" : String(feeInRupees);
+}
+
+/** The fee from Setup, or empty when no visit is chosen. */
+function getUsualFee(
+  visitTypes: VisitType[],
+  visitTypeId: number | null,
+): string {
+  const visitType = visitTypes.find(
+    (candidate) => candidate.id === visitTypeId,
+  );
+  return visitType ? toFeeText(visitType.feeInRupees) : "";
 }
 
 /** The next five minutes today, or the start of work on another day. */

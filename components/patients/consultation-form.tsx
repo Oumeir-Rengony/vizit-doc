@@ -5,22 +5,34 @@ import { type FormEvent, useState } from "react";
 import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
-import type { ActionResult, ConsultationDetails } from "@/lib/diary/types";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { getInteger } from "@/lib/diary/form";
+import type {
+  ActionResult,
+  Appointment,
+  ConsultationDetails,
+} from "@/lib/diary/types";
 
 import { ConsultationFields, readConsultation } from "./consultation-fields";
 
 type ConsultationFormProps = {
   idPrefix: string;
   details?: ConsultationDetails;
+  /** The booking that holds the fee. Null when there is none. */
+  appointment: Appointment | null;
   /** Saves the consultation, or says why it could not. */
-  onSave: (details: ConsultationDetails) => ActionResult;
+  onSave: (
+    details: ConsultationDetails,
+    feeInRupees: number | null,
+  ) => ActionResult;
   onCancel: () => void;
 };
 
 export function ConsultationForm({
   idPrefix,
   details,
+  appointment,
   onSave,
   onCancel,
 }: ConsultationFormProps) {
@@ -29,7 +41,7 @@ export function ConsultationForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const result = onSave(readConsultation(form));
+    const result = onSave(readConsultation(form), getInteger(form, "fee"));
     setProblem(result.problem);
   }
 
@@ -37,6 +49,19 @@ export function ConsultationForm({
     <form onSubmit={handleSubmit}>
       <FieldGroup>
         <ConsultationFields idPrefix={idPrefix} details={details} />
+        {appointment ? (
+          <Field className="w-32">
+            <FieldLabel htmlFor={`${idPrefix}-fee`}>Fee, Rs</FieldLabel>
+            <Input
+              id={`${idPrefix}-fee`}
+              name="fee"
+              type="number"
+              min={0}
+              required={appointment.visitTypeId !== null}
+              defaultValue={appointment.feeInRupees ?? ""}
+            />
+          </Field>
+        ) : null}
         <FormProblem problem={problem} />
         <DemoNotice />
         <div className="flex flex-wrap gap-2">

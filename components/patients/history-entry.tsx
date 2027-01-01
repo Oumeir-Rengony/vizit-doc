@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/bookings/status-badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { formatFee } from "@/lib/diary/fee";
 import { addConsultation, saveConsultation } from "@/lib/diary/patients";
 import { getCurrentStatus, type VisitTiming } from "@/lib/diary/status";
 import { formatDate, getDay, getTimeOfDay } from "@/lib/diary/time";
@@ -52,13 +53,17 @@ export function HistoryEntry({
     }
   }, [isOpenAtFirst]);
 
-  function handleSave(details: ConsultationDetails): ActionResult {
+  function handleSave(
+    details: ConsultationDetails,
+    feeInRupees: number | null,
+  ): ActionResult {
     let result: ActionResult;
     if (consultation) {
-      result = saveConsultation(consultation.id, details);
+      result = saveConsultation(consultation, details, feeInRupees);
     } else {
       const appointmentId = appointment ? appointment.id : null;
-      result = addConsultation({ patientId, appointmentId, seenAt }, details);
+      const target = { patientId, appointmentId, seenAt };
+      result = addConsultation(target, details, feeInRupees);
     }
 
     if (result.problem === null) {
@@ -101,13 +106,17 @@ export function HistoryEntry({
           <ConsultationForm
             idPrefix={idPrefix}
             details={consultation ?? undefined}
+            appointment={appointment}
             onSave={handleSave}
             onCancel={() => setIsEditing(false)}
           />
         ) : null}
         {!isEditing && consultation ? (
           <>
-            <ConsultationText consultation={consultation} />
+            <ConsultationText
+              consultation={consultation}
+              feeInRupees={appointment ? appointment.feeInRupees : null}
+            />
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -147,7 +156,16 @@ export function HistoryEntry({
   );
 }
 
-function ConsultationText({ consultation }: { consultation: Consultation }) {
+type ConsultationTextProps = {
+  consultation: Consultation;
+  /** Null when there is none to show. */
+  feeInRupees: number | null;
+};
+
+function ConsultationText({
+  consultation,
+  feeInRupees,
+}: ConsultationTextProps) {
   return (
     <dl className="grid gap-x-4 gap-y-1 wrap-anywhere whitespace-pre-line sm:grid-cols-[9rem_minmax(0,1fr)] [&_dt]:text-muted-foreground">
       <dt>Issue</dt>
@@ -156,6 +174,12 @@ function ConsultationText({ consultation }: { consultation: Consultation }) {
       <dd>{consultation.diagnosis || "Not recorded"}</dd>
       <dt>Medication given</dt>
       <dd>{consultation.medication || "None"}</dd>
+      {feeInRupees === null ? null : (
+        <>
+          <dt>Fee</dt>
+          <dd>{formatFee(feeInRupees)}</dd>
+        </>
+      )}
     </dl>
   );
 }

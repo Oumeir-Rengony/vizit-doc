@@ -77,6 +77,8 @@ export type Appointment = {
   clinicId: number;
   /** Null when Setup had no visits to choose from. */
   visitTypeId: number | null;
+  /** Starts as the usual fee of the visit. Null when there is no visit. */
+  feeInRupees: number | null;
   patientId: number;
   startsAt: number;
   endsAt: number;
