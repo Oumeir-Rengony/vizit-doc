@@ -255,7 +255,7 @@ export function createDemoDiary(now: number): Diary {
   function addVisit(
     visit: Pick<
       Appointment,
-      "patientId" | "clinicId" | "startsAt" | "status" | "source"
+      "patientId" | "clinicId" | "startsAt" | "status"
     >,
     visitType: DemoVisitType,
     details: ConsultationDetails | null,
@@ -312,7 +312,6 @@ export function createDemoDiary(now: number): Diary {
           clinicId: BELLE_ROSE.id,
           startsAt,
           status: "completed",
-          source: "phone",
         },
         findVisitType(visit.type),
         visit,
@@ -371,14 +370,12 @@ export function createDemoDiary(now: number): Diary {
         const details = isWrittenUp
           ? samples[slotCount % samples.length]
           : null;
-        const source = slotCount % 4 === 3 ? "walk_in" : "phone";
         addVisit(
           {
             patientId,
             clinicId: findClinicAt(session, day, startsAt).id,
             startsAt,
             status,
-            source,
           },
           visitType,
           details,

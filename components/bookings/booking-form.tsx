@@ -14,15 +14,12 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
-  FieldLegend,
-  FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { toast } from "@/components/ui/toast";
 import { type BookingDetails, unblockTime } from "@/lib/diary/bookings";
 import { useNow } from "@/lib/diary/clock";
@@ -49,7 +46,6 @@ import {
 import type {
   ActionResult,
   Appointment,
-  BookingSource,
   Diary,
   VisitType,
 } from "@/lib/diary/types";
@@ -105,9 +101,6 @@ export function BookingForm({
   );
   // Null until the doctor picks one, so that it follows the date and time.
   const [pickedClinicId, setPickedClinicId] = useState(firstClinicId);
-  const [source, setSource] = useState<BookingSource>(
-    booking ? booking.source : "phone",
-  );
   // A removed visit stays in the list while this booking still uses it.
   const visitTypeOptions = diary.visitTypes.filter(
     (visitType) =>
@@ -187,7 +180,6 @@ export function BookingForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const result = onSave(form, {
-      source,
       visitTypeId,
       feeInRupees: getInteger(form, "fee"),
       clinicId,
@@ -243,38 +235,10 @@ export function BookingForm({
     toast.add({ title: "Blocked time removed", type: "success" });
   }
 
-  function handleSourceChange(pressedValues: string[]) {
-    // Pressing the selected option again would leave nothing selected.
-    const [pressedValue] = pressedValues;
-    if (pressedValue === "phone" || pressedValue === "walk_in") {
-      setSource(pressedValue);
-    }
-  }
-
   return (
     <form onSubmit={handleSubmit}>
       <FieldGroup>
         {children}
-        <FieldSet className="gap-2">
-          <FieldLegend id="booking-source" variant="label">
-            How they booked
-          </FieldLegend>
-          <ToggleGroup
-            aria-labelledby="booking-source"
-            variant="outline"
-            spacing={0}
-            className="w-full"
-            value={[source]}
-            onValueChange={handleSourceChange}
-          >
-            <ToggleGroupItem value="phone" className="flex-1">
-              Phone
-            </ToggleGroupItem>
-            <ToggleGroupItem value="walk_in" className="flex-1">
-              Walk-in
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </FieldSet>
         {visitTypeOptions.length > 0 ? (
           <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
             <Field>

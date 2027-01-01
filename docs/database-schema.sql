@@ -165,7 +165,6 @@ CREATE TABLE appointments (
     status         text NOT NULL DEFAULT 'booked' CHECK (
         status IN ('booked', 'arrived', 'completed', 'no_show', 'cancelled')
     ),
-    source         text NOT NULL CHECK (source IN ('phone', 'walk_in')),
     created_at     timestamptz NOT NULL DEFAULT now(),
 
     PRIMARY KEY (doctor_id, id),

@@ -1,8 +1,6 @@
 export type AppointmentStatus =
   "booked" | "arrived" | "completed" | "no_show" | "cancelled";
 
-export type BookingSource = "phone" | "walk_in";
-
 export type Doctor = {
   name: string;
   specialty: string;
@@ -86,7 +84,6 @@ export type Appointment = {
   startsAt: number;
   endsAt: number;
   status: AppointmentStatus;
-  source: BookingSource;
 };
 
 export type ConsultationDetails = {

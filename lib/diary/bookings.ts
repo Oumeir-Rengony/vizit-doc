@@ -13,14 +13,12 @@ import type {
   ActionResult,
   Appointment,
   AppointmentStatus,
-  BookingSource,
   Patient,
   TimeOff,
 } from "./types";
 
 /** The parts of a booking that can still change later. */
 export type BookingDetails = {
-  source: BookingSource;
   /** Null when Setup has no visits to choose from. */
   visitTypeId: number | null;
   /** Null when it is not known yet. Only possible without a visit. */
@@ -58,7 +56,7 @@ const PROBLEMS = {
 
 export function addBooking(booking: NewBooking): ActionResult {
   const diary = getDiary();
-  const { day, start, end, source, clinicId, knownPatientId } = booking;
+  const { day, start, end, clinicId, knownPatientId } = booking;
 
   if (!isDay(day) || !isTimeOfDay(start) || !isTimeOfDay(end)) {
     return { problem: PROBLEMS.fields };
@@ -74,8 +72,6 @@ export function addBooking(booking: NewBooking): ActionResult {
   if (knownPatientId === null) {
     const isPhoneMissing = booking.phone === "";
     if (!booking.name) return { problem: PROBLEMS.fields };
-    if (isPhoneMissing && source === "phone")
-      return { problem: PROBLEMS.phone };
     if (!isPhoneMissing && phone === null) return { problem: PROBLEMS.phone };
   }
 
@@ -107,7 +103,6 @@ export function addBooking(booking: NewBooking): ActionResult {
     startsAt: toTime(day, start),
     endsAt: toTime(day, end),
     status: "booked" as const,
-    source,
   };
   updateDiary({
     patients,
@@ -122,8 +117,7 @@ export function changeBooking(
   details: BookingDetails,
 ): ActionResult {
   const { appointments, clinics } = getDiary();
-  const { day, start, end, source, visitTypeId, feeInRupees, clinicId } =
-    details;
+  const { day, start, end, visitTypeId, feeInRupees, clinicId } = details;
   const booking = appointments.find(
     (appointment) => appointment.id === appointmentId,
   );
@@ -169,7 +163,6 @@ export function changeBooking(
             clinicId: clinic.id,
             visitTypeId,
             feeInRupees,
-            source,
             startsAt,
             endsAt,
           }

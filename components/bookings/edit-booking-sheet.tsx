@@ -27,7 +27,7 @@ export function EditBookingSheet() {
       {({ payload: booking }) => (
         <FormSheetContent
           title="Edit booking"
-          description="Change the visit, the fee, the date, the times, the location or how they booked."
+          description="Change the visit, the fee, the date, the times or the location."
         >
           {booking ? (
             // Another booking must not start with the details of the last one.

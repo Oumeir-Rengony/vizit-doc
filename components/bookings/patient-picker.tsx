@@ -3,12 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { searchPatients } from "@/lib/diary/patients";
 import { useDiary } from "@/lib/diary/store";
@@ -90,17 +85,10 @@ export function PatientPicker() {
         </div>
       </Field>
       <Field>
-        <FieldLabel htmlFor="booking-phone">Mobile number</FieldLabel>
-        <Input
-          id="booking-phone"
-          name="phone"
-          type="tel"
-          autoComplete="off"
-          aria-describedby="booking-phone-hint"
-        />
-        <FieldDescription id="booking-phone-hint">
-          Optional for walk-ins.
-        </FieldDescription>
+        <FieldLabel htmlFor="booking-phone">
+          Mobile number, if they have one
+        </FieldLabel>
+        <Input id="booking-phone" name="phone" type="tel" autoComplete="off" />
       </Field>
     </FieldGroup>
   );

@@ -86,7 +86,6 @@ erDiagram
         timestamptz starts_at
         timestamptz ends_at
         text status
-        text source
     }
     consultations {
         bigint doctor_id PK, FK
@@ -195,7 +194,6 @@ The database can't check these, or can't check them simply:
 | A booking can only be edited until the patient arrives or the day is over | `canEditBooking` |
 | A booking needs an active location, or the removed one it already had | `addBooking`, `changeBooking` |
 | A new booking needs a visit type, if there are any to choose from | `BookingForm` only |
-| A phone booking for a new patient needs a number | `addBooking` |
 | A status can only change in certain ways. After the day of the visit, an open one can only be closed | `getAllowedChanges` |
 | The consultation and final fee of a booking can only change on its day, while the patient is marked as arrived | `canWriteDetails` |
 | A consultation without a booking can only change on the day it was written | `isWrittenEarlier` |
