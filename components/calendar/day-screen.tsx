@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { AddBookingSheet } from "@/components/bookings/add-booking-sheet";
+import { CancelBookingDialog } from "@/components/bookings/cancel-booking-dialog";
+import { EditBookingSheet } from "@/components/bookings/edit-booking-sheet";
 import { VisitList } from "@/components/bookings/visit-list";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -126,6 +128,8 @@ export function DayScreen() {
           now={now}
         />
       )}
+      <EditBookingSheet />
+      <CancelBookingDialog />
     </div>
   );
 }

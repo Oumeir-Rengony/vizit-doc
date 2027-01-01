@@ -6,7 +6,12 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
+// Opens a dialog from a part of the page that can disappear while it is open.
+const createAlertDialogHandle = AlertDialogPrimitive.createHandle
+
+function AlertDialog<Payload>({
+  ...props
+}: AlertDialogPrimitive.Root.Props<Payload>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
@@ -172,6 +177,7 @@ function AlertDialogCancel({
 }
 
 export {
+  createAlertDialogHandle,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,

@@ -7,7 +7,10 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
+// Opens a sheet from a part of the page that can disappear while it is open.
+const createSheetHandle = SheetPrimitive.createHandle
+
+function Sheet<Payload>({ ...props }: SheetPrimitive.Root.Props<Payload>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
@@ -127,6 +130,7 @@ function SheetDescription({
 }
 
 export {
+  createSheetHandle,
   Sheet,
   SheetTrigger,
   SheetClose,

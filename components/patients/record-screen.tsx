@@ -24,6 +24,7 @@ import { getPatientVisits, type Visit } from "@/lib/diary/visits";
 import { cn } from "@/lib/utils";
 
 import { AddConsultationSheet } from "./add-consultation-sheet";
+import { DeleteConsultationDialog } from "./delete-consultation-dialog";
 import { EditContactSheet } from "./edit-contact-sheet";
 import { PatientHistory } from "./patient-history";
 import { PatientSummary } from "./patient-summary";
@@ -118,6 +119,8 @@ export function RecordScreen() {
           now={now}
         />
       </section>
+
+      <DeleteConsultationDialog />
     </div>
   );
 }

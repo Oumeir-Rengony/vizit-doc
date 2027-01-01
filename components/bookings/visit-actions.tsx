@@ -9,8 +9,8 @@ import {
 } from "@/lib/diary/status";
 import type { Appointment, AppointmentStatus } from "@/lib/diary/types";
 
-import { CancelBooking } from "./cancel-booking";
-import { EditBookingSheet } from "./edit-booking-sheet";
+import { openCancelBookingDialog } from "./cancel-booking-dialog";
+import { openEditBookingSheet } from "./edit-booking-sheet";
 
 type VisitActionsProps = {
   appointment: Appointment;
@@ -85,13 +85,30 @@ export function VisitActions({
         </Button>
       ) : null}
       {canEditBooking(status, timing) ? (
-        <EditBookingSheet appointment={appointment} patientName={patientName} />
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-haspopup="dialog"
+          aria-label={`Edit booking for ${patientName}`}
+          onClick={() => openEditBookingSheet({ appointment, patientName })}
+        >
+          Edit booking
+        </Button>
       ) : null}
       {changes.includes("cancelled") ? (
-        <CancelBooking
-          appointmentId={appointment.id}
-          patientName={patientName}
-        />
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-haspopup="dialog"
+          onClick={() =>
+            openCancelBookingDialog({
+              appointmentId: appointment.id,
+              patientName,
+            })
+          }
+        >
+          Cancel booking
+        </Button>
       ) : null}
     </>
   );

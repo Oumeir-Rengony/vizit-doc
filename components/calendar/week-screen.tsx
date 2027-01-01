@@ -3,6 +3,8 @@
 import { useSearchParams } from "next/navigation";
 
 import { AddBookingSheet } from "@/components/bookings/add-booking-sheet";
+import { CancelBookingDialog } from "@/components/bookings/cancel-booking-dialog";
+import { EditBookingSheet } from "@/components/bookings/edit-booking-sheet";
 import { useNow } from "@/lib/diary/clock";
 import { getSessions } from "@/lib/diary/schedule";
 import { useDiary } from "@/lib/diary/store";
@@ -23,6 +25,7 @@ import { getWeekHref } from "@/lib/hrefs";
 import { BlockedTimeActions } from "./blocked-time-actions";
 import { BlockTimeSheet } from "./block-time-sheet";
 import { DateNav } from "./date-nav";
+import { EditBlockedTimeSheet } from "./edit-blocked-time-sheet";
 import { findSelectedClinic, LocationFilter } from "./location-filter";
 import { WeekGrid } from "./week-grid";
 
@@ -105,6 +108,9 @@ export function WeekScreen() {
           </ul>
         </section>
       ) : null}
+      <EditBookingSheet />
+      <CancelBookingDialog />
+      <EditBlockedTimeSheet />
     </div>
   );
 }

@@ -1,20 +1,12 @@
 "use client";
 
-import { useState } from "react";
-
-import { FormSheetContent } from "@/components/app/form-sheet-content";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import {
-  changeBlockedTime,
-  type NewTimeOff,
-  unblockTime,
-} from "@/lib/diary/bookings";
+import { unblockTime } from "@/lib/diary/bookings";
 import { formatLongDay, getDay, getTimeOfDay } from "@/lib/diary/time";
-import type { ActionResult, TimeOff } from "@/lib/diary/types";
+import type { TimeOff } from "@/lib/diary/types";
 
-import { BlockTimeForm } from "./block-time-form";
+import { openEditBlockedTimeSheet } from "./edit-blocked-time-sheet";
 
 type BlockedTimeActionsProps = {
   block: TimeOff;
@@ -23,19 +15,9 @@ type BlockedTimeActionsProps = {
 
 /** The buttons that change or remove blocked time. */
 export function BlockedTimeActions({ block, today }: BlockedTimeActionsProps) {
-  const [isOpen, setIsOpen] = useState(false);
   const day = getDay(block.startsAt);
   const description = `${formatLongDay(day)}, ${getTimeOfDay(block.startsAt)} to ${getTimeOfDay(block.endsAt)}`;
   const canEdit = day >= today;
-
-  function handleSave(details: NewTimeOff): ActionResult {
-    const result = changeBlockedTime(block.id, details);
-    if (result.problem === null) {
-      setIsOpen(false);
-      toast.add({ title: "Blocked time saved", type: "success" });
-    }
-    return result;
-  }
 
   function handleRemove() {
     unblockTime(block.id);
@@ -45,30 +27,15 @@ export function BlockedTimeActions({ block, today }: BlockedTimeActionsProps) {
   return (
     <div className="flex gap-1">
       {canEdit ? (
-        <Sheet open={isOpen} onOpenChange={setIsOpen}>
-          <SheetTrigger
-            render={
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Edit blocked time, ${description}`}
-              />
-            }
-          >
-            Edit
-          </SheetTrigger>
-          <FormSheetContent
-            title="Edit blocked time"
-            description="Change the date, the times or the reason."
-          >
-            <BlockTimeForm
-              day={day}
-              block={block}
-              submitLabel="Save blocked time"
-              onSave={handleSave}
-            />
-          </FormSheetContent>
-        </Sheet>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-haspopup="dialog"
+          aria-label={`Edit blocked time, ${description}`}
+          onClick={() => openEditBlockedTimeSheet(block)}
+        >
+          Edit
+        </Button>
       ) : null}
       <Button
         size="sm"

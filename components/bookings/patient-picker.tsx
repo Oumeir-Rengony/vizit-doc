@@ -20,7 +20,10 @@ const SUGGESTION_LIMIT = 5;
 
 /** Who a booking is for: a patient with a record, or a new name and number. */
 export function PatientPicker() {
-  const { patients } = useDiary();
+  const diary = useDiary();
+  // The patients from when the form opened. Otherwise a new patient would be
+  // suggested as soon as they are saved, while the form is closing.
+  const [patients] = useState(diary.patients);
   const [search, setSearch] = useState("");
   const [pickedPatient, setPickedPatient] = useState<Patient | null>(null);
 

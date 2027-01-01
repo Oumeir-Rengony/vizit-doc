@@ -47,6 +47,7 @@ import type {
   ActionResult,
   Appointment,
   BookingSource,
+  Diary,
 } from "@/lib/diary/types";
 import { getVisits, type Visit } from "@/lib/diary/visits";
 
@@ -77,7 +78,13 @@ export function BookingForm({
   onSave,
   children,
 }: BookingFormProps) {
-  const diary = useDiary();
+  const currentDiary = useDiary();
+  // Set once the booking is saved. The form is still on the screen while it
+  // closes, and its hints must not react to the booking it has just added.
+  const [diaryBeforeSaving, setDiaryBeforeSaving] = useState<Diary | null>(
+    null,
+  );
+  const diary = diaryBeforeSaving ?? currentDiary;
   const now = useNow();
   const today = getDay(now);
   // The calendar can be open on a past date, which cannot be booked any more.
@@ -180,6 +187,9 @@ export function BookingForm({
       end,
     });
     setProblem(result.problem);
+    if (result.problem === null) {
+      setDiaryBeforeSaving(diary);
+    }
   }
 
   // An old problem would contradict what the form now says about the time.

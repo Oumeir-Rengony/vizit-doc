@@ -6,17 +6,6 @@ import { LocationBadge } from "@/components/app/location-badge";
 import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
 import { FormSheetContent } from "@/components/app/form-sheet-content";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -32,9 +21,13 @@ import {
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { getText } from "@/lib/diary/form";
-import { AREAS, removeClinic, saveClinic } from "@/lib/diary/setup";
+import { AREAS, saveClinic } from "@/lib/diary/setup";
 import type { Clinic } from "@/lib/diary/types";
 
+import {
+  openRemoveClinicDialog,
+  RemoveClinicDialog,
+} from "./remove-clinic-dialog";
 import { SetupSection } from "./setup-section";
 
 export function ClinicsSection({ clinics }: { clinics: Clinic[] }) {
@@ -68,6 +61,7 @@ export function ClinicsSection({ clinics }: { clinics: Clinic[] }) {
           <ClinicForm clinic={null} onSaved={handleAdded} />
         </FormSheetContent>
       </Sheet>
+      <RemoveClinicDialog />
     </SetupSection>
   );
 }
@@ -109,47 +103,17 @@ function ClinicRow({ clinic }: { clinic: Clinic }) {
             <ClinicForm clinic={clinic} onSaved={handleSaved} />
           </FormSheetContent>
         </Sheet>
-        <RemoveClinic clinic={clinic} />
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-haspopup="dialog"
+          aria-label={`Remove ${clinic.name}`}
+          onClick={() => openRemoveClinicDialog(clinic)}
+        >
+          Remove
+        </Button>
       </div>
     </li>
-  );
-}
-
-function RemoveClinic({ clinic }: { clinic: Clinic }) {
-  function handleRemove() {
-    removeClinic(clinic.id);
-    toast.add({ title: `${clinic.name} removed`, type: "success" });
-  }
-
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger
-        render={
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={`Remove ${clinic.name}`}
-          />
-        }
-      >
-        Remove
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Remove {clinic.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            The working hours you usually spend there are removed too. Bookings
-            stay in the calendar. Press one there to change its location.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep location</AlertDialogCancel>
-          <AlertDialogAction onClick={handleRemove}>
-            Remove location
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }
 

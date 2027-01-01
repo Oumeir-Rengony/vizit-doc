@@ -16,7 +16,7 @@ import type {
 } from "@/lib/diary/types";
 
 import { ConsultationForm } from "./consultation-form";
-import { DeleteConsultation } from "./delete-consultation";
+import { openDeleteConsultationDialog } from "./delete-consultation-dialog";
 
 type HistoryEntryProps = {
   patientId: number;
@@ -116,10 +116,19 @@ export function HistoryEntry({
               >
                 Edit
               </Button>
-              <DeleteConsultation
-                consultationId={consultation.id}
-                date={date}
-              />
+              <Button
+                size="sm"
+                variant="destructive"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  openDeleteConsultationDialog({
+                    consultationId: consultation.id,
+                    date,
+                  })
+                }
+              >
+                Delete
+              </Button>
             </div>
           </>
         ) : null}

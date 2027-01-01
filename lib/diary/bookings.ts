@@ -237,22 +237,30 @@ export function createPatient(
   };
 }
 
-export function changeStatus(appointmentId: number, status: AppointmentStatus) {
+/** Returns false when the booking can no longer change to that status. */
+export function changeStatus(
+  appointmentId: number,
+  status: AppointmentStatus,
+): boolean {
   const { appointments } = getDiary();
-  const now = Date.now();
+  const booking = appointments.find(
+    (appointment) => appointment.id === appointmentId,
+  );
+  if (!booking) return false;
 
-  const updatedAppointments = appointments.map((appointment) => {
-    if (appointment.id !== appointmentId) return appointment;
+  // The buttons can be a little out of date, so check the change again.
+  const timing = getVisitTiming(booking.startsAt, Date.now());
+  const allowedChanges = getAllowedChanges(booking.status, timing);
+  if (!allowedChanges.includes(status)) return false;
 
-    // The buttons can be a little out of date, so check the change again.
-    const timing = getVisitTiming(appointment.startsAt, now);
-    const allowedChanges = getAllowedChanges(appointment.status, timing);
-    if (!allowedChanges.includes(status)) return appointment;
-
-    return { ...appointment, status };
+  updateDiary({
+    appointments: appointments.map((appointment) =>
+      appointment.id === appointmentId
+        ? { ...appointment, status }
+        : appointment,
+    ),
   });
-
-  updateDiary({ appointments: updatedAppointments });
+  return true;
 }
 
 export type NewTimeOff = {

@@ -15,6 +15,8 @@ import type { AppointmentStatus, Clinic } from "@/lib/diary/types";
 import { getVisits, type Visit } from "@/lib/diary/visits";
 
 import { AddBookingSheet } from "./add-booking-sheet";
+import { CancelBookingDialog } from "./cancel-booking-dialog";
+import { EditBookingSheet } from "./edit-booking-sheet";
 import { VisitList } from "./visit-list";
 
 /** Today's patients, with a line that shows where the day has got to. */
@@ -79,6 +81,8 @@ export function HomeScreen() {
           />
         </div>
       )}
+      <EditBookingSheet />
+      <CancelBookingDialog />
     </div>
   );
 }
