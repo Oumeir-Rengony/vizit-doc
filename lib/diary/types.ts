@@ -67,7 +67,8 @@ export type Patient = {
   language: "en" | "fr";
   /** Written as "1984-05-14", or empty when unknown. */
   dateOfBirth: string;
-  allergies: string;
+  /** Null when not asked yet. Empty when asked, and there are none known. */
+  allergies: string | null;
   conditions: string;
   medicines: string;
 };

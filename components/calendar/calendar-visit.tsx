@@ -14,6 +14,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { describeAllergies } from "@/lib/diary/patients";
 import { getCurrentStatus, type VisitTiming } from "@/lib/diary/status";
 import {
   formatAge,
@@ -119,6 +120,12 @@ export function CalendarVisit({
         </div>
 
         <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 wrap-anywhere whitespace-pre-line [&_dt]:text-muted-foreground">
+          {patient.allergies ? null : (
+            <>
+              <dt>Allergies</dt>
+              <dd>{describeAllergies(patient.allergies)}</dd>
+            </>
+          )}
           <dt>Conditions</dt>
           <dd>{patient.conditions || "None recorded"}</dd>
           {patient.phone ? (

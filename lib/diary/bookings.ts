@@ -136,7 +136,7 @@ export function createPatient(
     phone,
     language: "en",
     dateOfBirth: "",
-    allergies: "",
+    allergies: null,
     conditions: "",
     medicines: "",
   };

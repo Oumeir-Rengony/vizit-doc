@@ -48,6 +48,13 @@ export function searchPatients(patients: Patient[], search: string): Patient[] {
   );
 }
 
+/** Never leaves a blank, which could mean "none" or "nobody asked". */
+export function describeAllergies(allergies: Patient["allergies"]): string {
+  if (allergies === null) return "Not asked yet";
+  if (allergies === "") return "No known allergies";
+  return allergies;
+}
+
 function findContactProblem(details: ContactDetails): string | null {
   const { name, phone, dateOfBirth } = details;
   if (!name) return PROBLEMS.name;

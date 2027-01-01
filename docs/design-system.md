@@ -16,7 +16,7 @@ Each colour has one job. Do not borrow it for anything else.
 | Ink | `foreground`, `muted-foreground` | Text, the demo bar and the footer |
 | Cane green | `primary`, `ring` | Things you can press, keyboard focus, and bookings still to come |
 | Leaf | `accent`, `secondary`, `muted` | The current page, hover, quiet surfaces |
-| Lychee pink | `allergy` | Allergies, and nothing else |
+| Lychee pink | `allergy` | Allergies, and nothing else. "No known allergies" and "Not asked yet" are plain text |
 | Mango | `waiting` | A patient who has arrived and is waiting, the current time, and warnings |
 | Sage | `finished` | A finished visit |
 | Wine | `destructive`, `missed` | No-shows, mistakes and deleting |

@@ -31,6 +31,7 @@ type PastNote = ConsultationDetails & { daysAgo: number };
 type DemoPatient = {
   name: string;
   born: string;
+  /** Empty when there are none known. Left out when not asked yet. */
   allergies?: string;
   conditions?: string;
   medicines?: string;
@@ -439,7 +440,7 @@ function createPatientRecord(demoPatient: DemoPatient, index: number): Patient {
     phone: `+2300000${200 + index}`,
     language: "en",
     dateOfBirth: demoPatient.born,
-    allergies: demoPatient.allergies ?? "",
+    allergies: demoPatient.allergies ?? null,
     conditions: demoPatient.conditions ?? "",
     medicines: demoPatient.medicines ?? "",
   };
