@@ -9,10 +9,15 @@ export function getVisitHref(patientId: number, appointmentId: number): string {
   return `${getPatientHref(patientId)}&visit=${appointmentId}`;
 }
 
-export function getWeekHref(day: string): string {
-  return `/calendar?day=${day}`;
+/** `clinicId` is the location that the calendar is filtered to, or null for all. */
+export function getWeekHref(day: string, clinicId: number | null): string {
+  return `/calendar?day=${day}${getLocationQuery(clinicId)}`;
 }
 
-export function getDayHref(day: string): string {
-  return `/calendar/day?day=${day}`;
+export function getDayHref(day: string, clinicId: number | null): string {
+  return `/calendar/day?day=${day}${getLocationQuery(clinicId)}`;
+}
+
+function getLocationQuery(clinicId: number | null): string {
+  return clinicId === null ? "" : `&location=${clinicId}`;
 }

@@ -10,8 +10,14 @@ import { formatLongDay } from "@/lib/diary/time";
 
 import { BookingForm } from "./booking-form";
 
-/** `day` is the date that the form starts with. */
-export function AddBookingSheet({ day }: { day: string }) {
+type AddBookingSheetProps = {
+  /** The date that the form starts with. */
+  day: string;
+  /** The location it starts with. Null to suggest one. */
+  clinicId: number | null;
+};
+
+export function AddBookingSheet({ day, clinicId }: AddBookingSheetProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   function handleAdded(bookingDay: string) {
@@ -29,7 +35,7 @@ export function AddBookingSheet({ day }: { day: string }) {
         title="Add a booking"
         description="For someone on the phone or at the desk."
       >
-        <BookingForm day={day} onAdded={handleAdded} />
+        <BookingForm day={day} clinicId={clinicId} onAdded={handleAdded} />
       </FormSheetContent>
     </Sheet>
   );

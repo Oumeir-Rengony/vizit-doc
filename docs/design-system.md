@@ -17,10 +17,11 @@ Each colour has one job. Do not borrow it for anything else.
 | Cane green | `primary`, `ring` | Things you can press, keyboard focus, and bookings still to come |
 | Leaf | `accent`, `secondary`, `muted` | The current page, hover, quiet surfaces |
 | Lychee pink | `allergy` | Allergies, and nothing else |
-| Mango | `waiting` | A patient who has arrived and is waiting, and the current time |
+| Mango | `waiting` | A patient who has arrived and is waiting, the current time, and warnings |
 | Sage | `finished` | A finished visit |
 | Wine | `destructive`, `missed` | No-shows, mistakes and deleting |
-| Closed | `closed` | Calendar hours outside opening hours |
+| Closed | `closed` | Calendar hours outside working hours |
+| Grey | `elsewhere` | Bookings at a location that is filtered out. It has no green in it, so that it is not mistaken for closed or finished |
 | WhatsApp green | `whatsapp` | Links that open a WhatsApp chat with the owner, and nothing else |
 | Logo | `logo`, `logo-foreground` | The VizitDocter mark, and nothing else |
 
@@ -30,6 +31,16 @@ Rules:
 - Use semantic classes such as `bg-waiting`. Do not use raw colours such as `bg-amber-200`.
 - Text needs a contrast of at least 4.5:1 against its surface, and form borders at least 3:1.
 - There is no dark theme yet.
+
+## Locations
+
+- Each booking has its own location. A doctor can move between locations from one consultation to the next, so never treat that as a mistake.
+- The location of working hours is only the usual one. Use it to suggest, never to limit or warn.
+- Tell locations apart by name, never by colour. Colours already mean a status.
+- Where the full name does not fit, show the short name, such as BR. The location filter and Setup show it with the full name, so they explain it.
+- Show locations only when the doctor has more than one.
+- The filter is a dropdown at the end of the row of actions. A row of location buttons competes with them.
+- When the calendar is filtered to one location, bookings elsewhere stay as "Busy", in solid grey. Never hide them, or the time looks free.
 
 ## Logo
 

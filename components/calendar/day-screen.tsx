@@ -14,6 +14,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useNow } from "@/lib/diary/clock";
+import { describeSessions, getSessions } from "@/lib/diary/schedule";
 import { useDiary } from "@/lib/diary/store";
 import {
   addDays,
@@ -28,6 +29,7 @@ import { getDayHref, getWeekHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
 
 import { DateNav } from "./date-nav";
+import { findSelectedClinic, LocationFilter } from "./location-filter";
 
 export function DayScreen() {
   const searchParams = useSearchParams();
@@ -40,10 +42,30 @@ export function DayScreen() {
   const visits = getVisits(diary, day, 1);
   const year = formatDay(day, { year: "numeric" });
 
+  const selectedClinic = findSelectedClinic(
+    diary.clinics,
+    searchParams.get("location"),
+  );
+  const selectedClinicId = selectedClinic ? selectedClinic.id : null;
+  const hours = describeSessions(getSessions(diary, day));
+
+  let bookingCount = `${visits.length} booked.`;
+  if (selectedClinic) {
+    const countHere = visits.filter(
+      (visit) => visit.clinic.id === selectedClinic.id,
+    ).length;
+    const countElsewhere = visits.length - countHere;
+    bookingCount = `${countHere} booked at ${selectedClinic.name}, ${countElsewhere} elsewhere.`;
+  }
+
+  function getHref(otherDay: string): string {
+    return getDayHref(otherDay, selectedClinicId);
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <Link
-        href={getWeekHref(day)}
+        href={getWeekHref(day, selectedClinicId)}
         className={cn(
           buttonVariants({ variant: "ghost", size: "sm" }),
           "-ml-3 self-start",
@@ -56,15 +78,22 @@ export function DayScreen() {
         period="day"
         title={`${formatLongDay(day)} ${year}`}
         distance={describeDayDistance(getDaysBetween(today, day))}
-        previousHref={getDayHref(addDays(day, -1))}
-        nextHref={getDayHref(addDays(day, 1))}
-        todayHref={getDayHref(today)}
+        previousHref={getHref(addDays(day, -1))}
+        nextHref={getHref(addDays(day, 1))}
+        todayHref={getHref(today)}
         day={day}
-        getHref={getDayHref}
+        getHref={getHref}
       />
+      <p>{hours ? `Working ${hours}.` : "Not working on this date."}</p>
       <div className="flex flex-wrap items-center gap-4">
-        <AddBookingSheet day={day} />
-        <p className="text-muted-foreground">{visits.length} booked.</p>
+        <AddBookingSheet day={day} clinicId={selectedClinicId} />
+        <p className="text-muted-foreground">{bookingCount}</p>
+        <LocationFilter
+          clinics={diary.clinics}
+          selectedClinicId={selectedClinicId}
+          day={day}
+          getHref={getDayHref}
+        />
       </div>
 
       {visits.length === 0 ? (
@@ -77,7 +106,13 @@ export function DayScreen() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <VisitList label="Bookings on this day" visits={visits} now={now} />
+        <VisitList
+          label="Bookings on this day"
+          visits={visits}
+          selectedClinicId={selectedClinicId}
+          showsLocations={diary.clinics.length > 1}
+          now={now}
+        />
       )}
     </div>
   );

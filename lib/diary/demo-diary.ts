@@ -44,20 +44,106 @@ const DOCTOR: Doctor = {
   councilNumber: "DEMO-001",
 };
 
-const CLINIC: Clinic = {
+const BELLE_ROSE: Clinic = {
   id: 1,
-  name: "Cabinet Belle Rose (demo)",
+  name: "Belle Rose (demo)",
+  shortName: "BR",
   address: "12 Demo Avenue",
   area: "Quatre Bornes",
   phone: "+230 000 0101",
+  isActive: true,
+};
+const PLATEAU: Clinic = {
+  id: 2,
+  name: "Plateau (demo)",
+  shortName: "PL",
+  address: "34 Demo Road",
+  area: "Curepipe",
+  phone: "+230 000 0102",
+  isActive: true,
+};
+const HARBOUR: Clinic = {
+  id: 3,
+  name: "Harbour (demo)",
+  shortName: "HB",
+  address: "56 Demo Street",
+  area: "Port Louis",
+  phone: "+230 000 0103",
+  isActive: true,
 };
 
-const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
-const MONDAY_TO_FRIDAY = [1, 2, 3, 4, 5];
-const SESSIONS = [
-  { weekdays: EVERY_DAY, start: "08:30", end: "12:30" },
-  { weekdays: MONDAY_TO_FRIDAY, start: "16:00", end: "19:00" },
+/** Where the doctor is from a time on. The first one is the usual location. */
+type Stop = { from: string; clinic: Clinic };
+type DemoSession = {
+  weekday: number;
+  start: string;
+  end: string;
+  stops: Stop[];
+};
+
+// Some days are spent in one location. On others the doctor moves to another
+// one between two consultations, and often back again.
+const MORNING = { start: "08:30", end: "12:30" };
+const EVENING = { start: "16:00", end: "19:00" };
+const SESSIONS: DemoSession[] = [
+  { weekday: 1, ...MORNING, stops: [{ from: "08:30", clinic: BELLE_ROSE }] },
+  { weekday: 1, ...EVENING, stops: [{ from: "16:00", clinic: BELLE_ROSE }] },
+  {
+    weekday: 2,
+    ...MORNING,
+    stops: [
+      { from: "08:30", clinic: BELLE_ROSE },
+      { from: "10:00", clinic: PLATEAU },
+      { from: "11:15", clinic: BELLE_ROSE },
+    ],
+  },
+  { weekday: 2, ...EVENING, stops: [{ from: "16:00", clinic: PLATEAU }] },
+  { weekday: 3, ...MORNING, stops: [{ from: "08:30", clinic: PLATEAU }] },
+  { weekday: 3, ...EVENING, stops: [{ from: "16:00", clinic: PLATEAU }] },
+  {
+    weekday: 4,
+    ...MORNING,
+    stops: [
+      { from: "08:30", clinic: BELLE_ROSE },
+      { from: "10:15", clinic: HARBOUR },
+    ],
+  },
+  {
+    weekday: 4,
+    ...EVENING,
+    stops: [
+      { from: "16:00", clinic: HARBOUR },
+      { from: "17:15", clinic: BELLE_ROSE },
+    ],
+  },
+  {
+    weekday: 5,
+    ...MORNING,
+    stops: [
+      { from: "08:30", clinic: HARBOUR },
+      { from: "10:00", clinic: BELLE_ROSE },
+      { from: "11:15", clinic: HARBOUR },
+    ],
+  },
+  {
+    weekday: 5,
+    ...EVENING,
+    stops: [
+      { from: "16:00", clinic: BELLE_ROSE },
+      { from: "17:15", clinic: HARBOUR },
+    ],
+  },
+  {
+    weekday: 6,
+    ...MORNING,
+    stops: [
+      { from: "08:30", clinic: BELLE_ROSE },
+      { from: "10:15", clinic: PLATEAU },
+    ],
+  },
+  { weekday: 0, ...MORNING, stops: [{ from: "08:30", clinic: PLATEAU }] },
 ];
+const TRAVEL_MS = 30 * MINUTE_MS;
 
 const VISIT_TYPES: (VisitType & { name: VisitName })[] = [
   { id: 1, name: "Consultation", minutes: 20, feeInRupees: 700, isActive: true },
@@ -153,14 +239,16 @@ export function createDemoDiary(now: number): Diary {
   }
 
   function addVisit(
-    visit: Pick<Appointment, "patientId" | "startsAt" | "status" | "source">,
+    visit: Pick<
+      Appointment,
+      "patientId" | "clinicId" | "startsAt" | "status" | "source"
+    >,
     visitType: VisitType,
     details: ConsultationDetails | null,
   ) {
     const appointment: Appointment = {
       ...visit,
       id: takeId(),
-      clinicId: CLINIC.id,
       visitTypeId: visitType.id,
       endsAt: visit.startsAt + visitType.minutes * MINUTE_MS,
     };
@@ -204,7 +292,13 @@ export function createDemoDiary(now: number): Diary {
       const midnight = toTime(addDays(today, -visit.daysAgo), "00:00");
       const startsAt = midnight + 9 * HOUR_MS + index * 30 * MINUTE_MS;
       addVisit(
-        { patientId, startsAt, status: "completed", source: "phone" },
+        {
+          patientId,
+          clinicId: BELLE_ROSE.id,
+          startsAt,
+          status: "completed",
+          source: "phone",
+        },
         findVisitType(visit.type),
         visit,
       );
@@ -219,9 +313,9 @@ export function createDemoDiary(now: number): Diary {
   let adultCount = 0;
   let childCount = 0;
 
-  function fillSession(dayOffset: number, sessionStart: number, end: number) {
-    const lastStart = end - 45 * MINUTE_MS;
-    let startsAt = sessionStart;
+  function fillSession(dayOffset: number, day: string, session: DemoSession) {
+    const lastStart = toTime(day, session.end) - 45 * MINUTE_MS;
+    let startsAt = toTime(day, session.start);
 
     while (startsAt < lastStart) {
       slotCount += 1;
@@ -229,7 +323,11 @@ export function createDemoDiary(now: number): Diary {
 
       // Leave gaps, with more of them in the days ahead.
       const bookedOutOfFive = dayOffset <= 0 ? 3 : 2;
-      const isBooked = slotCount % 5 < bookedOutOfFive;
+      const isTravelling = session.stops.some((stop) => {
+        const arrivesAt = toTime(day, stop.from);
+        return startsAt < arrivesAt && startsAt >= arrivesAt - TRAVEL_MS;
+      });
+      const isBooked = slotCount % 5 < bookedOutOfFive && !isTravelling;
       if (isBooked) {
         let patientId: number;
         if (visitType.name === "Child consultation") {
@@ -252,7 +350,17 @@ export function createDemoDiary(now: number): Diary {
           ? samples[slotCount % samples.length]
           : null;
         const source = slotCount % 4 === 3 ? "walk_in" : "phone";
-        addVisit({ patientId, startsAt, status, source }, visitType, details);
+        addVisit(
+          {
+            patientId,
+            clinicId: findClinicAt(session, day, startsAt).id,
+            startsAt,
+            status,
+            source,
+          },
+          visitType,
+          details,
+        );
       }
 
       const quarterHours = Math.ceil(visitType.minutes / 15);
@@ -267,31 +375,26 @@ export function createDemoDiary(now: number): Diary {
   ) {
     const day = getDay(now + dayOffset * DAY_MS);
     for (const session of SESSIONS) {
-      if (!session.weekdays.includes(getWeekday(day))) continue;
-      fillSession(
-        dayOffset,
-        toTime(day, session.start),
-        toTime(day, session.end),
-      );
+      if (session.weekday !== getWeekday(day)) continue;
+      fillSession(dayOffset, day, session);
     }
   }
 
   const workingHours: WorkingHours[] = [];
-  for (const { weekdays, start, end } of SESSIONS) {
-    for (const weekday of weekdays) {
-      workingHours.push({
-        id: takeId(),
-        clinicId: CLINIC.id,
-        weekday,
-        start,
-        end,
-      });
-    }
+  for (const { weekday, start, end, stops } of SESSIONS) {
+    const [usualStop] = stops;
+    workingHours.push({
+      id: takeId(),
+      clinicId: usualStop.clinic.id,
+      weekday,
+      start,
+      end,
+    });
   }
 
   return {
     doctor: DOCTOR,
-    clinics: [CLINIC],
+    clinics: [BELLE_ROSE, PLATEAU, HARBOUR],
     workingHours,
     visitTypes: VISIT_TYPES,
     timeOff: [],
@@ -300,6 +403,20 @@ export function createDemoDiary(now: number): Diary {
     consultations,
     nextId,
   };
+}
+
+function findClinicAt(
+  session: DemoSession,
+  day: string,
+  time: number,
+): Clinic {
+  let [{ clinic }] = session.stops;
+  for (const stop of session.stops) {
+    if (toTime(day, stop.from) <= time) {
+      clinic = stop.clinic;
+    }
+  }
+  return clinic;
 }
 
 function createPatientRecord(demoPatient: DemoPatient, index: number): Patient {

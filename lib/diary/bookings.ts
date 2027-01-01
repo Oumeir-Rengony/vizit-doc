@@ -40,13 +40,17 @@ export function addBooking(booking: NewBooking): ActionResult {
   if (!isDay(day) || !isTimeOfDay(timeOfDay)) {
     return { problem: PROBLEMS.fields };
   }
-  if (!visitType || clinicId === null) return { problem: PROBLEMS.fields };
+  const clinic = diary.clinics.find(
+    (candidate) => candidate.id === clinicId && candidate.isActive,
+  );
+  if (!visitType || !clinic) return { problem: PROBLEMS.fields };
 
   const phone = cleanPhone(booking.phone);
   if (knownPatientId === null) {
     const isPhoneMissing = booking.phone === "";
     if (!booking.name) return { problem: PROBLEMS.fields };
-    if (isPhoneMissing && source === "phone") return { problem: PROBLEMS.phone };
+    if (isPhoneMissing && source === "phone")
+      return { problem: PROBLEMS.phone };
     if (!isPhoneMissing && phone === null) return { problem: PROBLEMS.phone };
   }
 
@@ -74,7 +78,7 @@ export function addBooking(booking: NewBooking): ActionResult {
 
   const appointment = {
     id: nextId,
-    clinicId,
+    clinicId: clinic.id,
     visitTypeId: visitType.id,
     patientId,
     startsAt,
@@ -154,6 +158,18 @@ export function changeStatus(appointmentId: number, status: AppointmentStatus) {
   });
 
   updateDiary({ appointments: updatedAppointments });
+}
+
+/** Moves a booking to another location. The time stays the same. */
+export function changeBookingClinic(appointmentId: number, clinicId: number) {
+  const { appointments } = getDiary();
+  updateDiary({
+    appointments: appointments.map((appointment) =>
+      appointment.id === appointmentId
+        ? { ...appointment, clinicId }
+        : appointment,
+    ),
+  });
 }
 
 export type NewTimeOff = {

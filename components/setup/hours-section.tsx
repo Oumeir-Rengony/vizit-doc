@@ -34,16 +34,21 @@ type HoursSectionProps = {
 
 export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const activeClinics = clinics.filter((clinic) => clinic.isActive);
 
   function handleAdded() {
     setIsOpen(false);
-    toast.add({ title: "Opening hours added", type: "success" });
+    toast.add({ title: "Weekly hours added", type: "success" });
   }
 
   return (
-    <SetupSection id="hours" title="Opening hours">
+    <SetupSection id="hours" title="Weekly hours">
+      <p>
+        When you work, and where you usually are. Each booking can still be at
+        any location.
+      </p>
       {workingHours.length === 0 ? (
-        <p>No opening hours yet, so the whole calendar shows as closed.</p>
+        <p>No weekly hours yet, so the whole calendar shows as closed.</p>
       ) : (
         <dl className="w-full">
           {WEEKDAYS.map((weekday) => (
@@ -60,7 +65,7 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
           ))}
         </dl>
       )}
-      {clinics.length > 0 ? (
+      {activeClinics.length > 0 ? (
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger render={<Button variant="outline" />}>
             Add hours
@@ -69,7 +74,7 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
             title="Add hours"
             description="The same hours can be added to several days at once."
           >
-            <HoursForm clinics={clinics} onAdded={handleAdded} />
+            <HoursForm clinics={activeClinics} onAdded={handleAdded} />
           </FormSheetContent>
         </Sheet>
       ) : null}
@@ -124,7 +129,7 @@ function SessionRow({ weekdayName, hours, clinicName }: SessionRowProps) {
   return (
     <li className="flex items-center justify-between gap-4 py-1 sm:py-0">
       <span>
-        {times}, {clinicName}
+        {times}, usually at {clinicName}
       </span>
       <Button
         size="sm"
@@ -208,7 +213,7 @@ function HoursForm({ clinics, onAdded }: HoursFormProps) {
           </Field>
         </div>
         <Field>
-          <FieldLabel htmlFor="hours-clinic">Place</FieldLabel>
+          <FieldLabel htmlFor="hours-clinic">Usual location</FieldLabel>
           <NativeSelect id="hours-clinic" name="clinic" className="w-full">
             {clinics.map((clinic) => (
               <NativeSelectOption key={clinic.id} value={clinic.id}>

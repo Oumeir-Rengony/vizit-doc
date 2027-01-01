@@ -2,7 +2,7 @@ import { getDiary, updateDiary } from "./store";
 import { isTimeOfDay } from "./time";
 import type { ActionResult, Clinic, Doctor, WorkingHours } from "./types";
 
-// Towns offered when adding a place.
+// Towns offered when adding a location.
 export const AREAS = [
   "Curepipe",
   "Ebene",
@@ -29,7 +29,8 @@ export const WEEKDAYS = [
 ];
 
 const PROBLEMS = {
-  place: "Fill in the name and address.",
+  location: "Fill in the name, short name and address.",
+  shortName: "Another location has that short name. Choose a different one.",
   days: "Choose at least one day.",
   time: "The end time must be after the start time.",
   hours: "Those hours overlap hours you already have.",
@@ -45,17 +46,53 @@ export function saveProfile(doctor: Doctor): ActionResult {
   return { problem: null };
 }
 
-export function addClinic(clinic: Omit<Clinic, "id">): ActionResult {
-  if (!clinic.name || !clinic.address || !AREAS.includes(clinic.area)) {
-    return { problem: PROBLEMS.place };
+type ClinicDetails = Omit<Clinic, "id" | "isActive">;
+
+/** Adds a location, or changes the one with the given ID. */
+export function saveClinic(
+  clinicId: number | null,
+  details: ClinicDetails,
+): ActionResult {
+  const { name, shortName, address, area } = details;
+  if (!name || !shortName || !address || !AREAS.includes(area)) {
+    return { problem: PROBLEMS.location };
   }
 
   const { clinics, nextId } = getDiary();
+  const isShortNameTaken = clinics.some(
+    (clinic) =>
+      clinic.isActive &&
+      clinic.id !== clinicId &&
+      clinic.shortName.toLowerCase() === shortName.toLowerCase(),
+  );
+  if (isShortNameTaken) return { problem: PROBLEMS.shortName };
+
+  if (clinicId === null) {
+    updateDiary({
+      clinics: [...clinics, { ...details, id: nextId, isActive: true }],
+      nextId: nextId + 1,
+    });
+    return { problem: null };
+  }
+
   updateDiary({
-    clinics: [...clinics, { ...clinic, id: nextId }],
-    nextId: nextId + 1,
+    clinics: clinics.map((clinic) =>
+      clinic.id === clinicId ? { ...clinic, ...details } : clinic,
+    ),
   });
   return { problem: null };
+}
+
+/** Also removes the hours there. Bookings stay, and keep the name. */
+export function removeClinic(clinicId: number) {
+  const { clinics, workingHours } = getDiary();
+
+  updateDiary({
+    clinics: clinics.map((clinic) =>
+      clinic.id === clinicId ? { ...clinic, isActive: false } : clinic,
+    ),
+    workingHours: workingHours.filter((hours) => hours.clinicId !== clinicId),
+  });
 }
 
 type NewHours = {
@@ -79,7 +116,9 @@ export function addHours({
   const { workingHours, nextId } = getDiary();
   const hasOverlap = workingHours.some(
     (hours) =>
-      weekdays.includes(hours.weekday) && hours.start < end && hours.end > start,
+      weekdays.includes(hours.weekday) &&
+      hours.start < end &&
+      hours.end > start,
   );
   if (hasOverlap) return { problem: PROBLEMS.hours };
 
@@ -124,7 +163,13 @@ export function saveVisitType(
 
   const { visitTypes, nextId } = getDiary();
   if (visitTypeId === null) {
-    const visitType = { id: nextId, name, minutes, feeInRupees, isActive: true };
+    const visitType = {
+      id: nextId,
+      name,
+      minutes,
+      feeInRupees,
+      isActive: true,
+    };
     updateDiary({ visitTypes: [...visitTypes, visitType], nextId: nextId + 1 });
     return { problem: null };
   }

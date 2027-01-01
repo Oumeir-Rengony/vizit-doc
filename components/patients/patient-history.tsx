@@ -16,12 +16,16 @@ type PatientHistoryProps = {
   consultationsWithoutBooking: Consultation[];
   /** The visit whose consultation is open for editing when the page opens. */
   openAppointmentId: number | null;
+  /** False when there is only one location, so its name says nothing. */
+  showsLocations: boolean;
   now: number;
 };
 
 type Entry = {
   key: string;
   title: string;
+  /** Null when it is not known, or not needed. */
+  clinicName: string | null;
   seenAt: number;
   timing: VisitTiming;
   appointment: Appointment | null;
@@ -34,13 +38,15 @@ export function PatientHistory({
   visits,
   consultationsWithoutBooking,
   openAppointmentId,
+  showsLocations,
   now,
 }: PatientHistoryProps) {
   const entries: Entry[] = [];
-  for (const { appointment, visitType, consultation } of visits) {
+  for (const { appointment, visitType, clinic, consultation } of visits) {
     entries.push({
       key: `visit-${appointment.id}`,
       title: visitType.name,
+      clinicName: showsLocations ? clinic.name : null,
       seenAt: appointment.startsAt,
       timing: getVisitTiming(appointment.startsAt, now),
       appointment,
@@ -51,6 +57,7 @@ export function PatientHistory({
     entries.push({
       key: `consultation-${consultation.id}`,
       title: "Consultation without a booking",
+      clinicName: null,
       seenAt: consultation.createdAt,
       timing: getVisitTiming(consultation.createdAt, now),
       appointment: null,
@@ -86,6 +93,7 @@ export function PatientHistory({
             key={entry.key}
             patientId={patientId}
             title={entry.title}
+            clinicName={entry.clinicName}
             seenAt={entry.seenAt}
             timing={entry.timing}
             appointment={entry.appointment}

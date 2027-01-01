@@ -21,6 +21,8 @@ import { DeleteConsultation } from "./delete-consultation";
 type HistoryEntryProps = {
   patientId: number;
   title: string;
+  /** Null when it is not known, or not needed. */
+  clinicName: string | null;
   seenAt: number;
   timing: VisitTiming;
   /** Null for a consultation without a booking. */
@@ -33,6 +35,7 @@ type HistoryEntryProps = {
 export function HistoryEntry({
   patientId,
   title,
+  clinicName,
   seenAt,
   timing,
   appointment,
@@ -83,12 +86,17 @@ export function HistoryEntry({
         <span className="text-muted-foreground">{getTimeOfDay(seenAt)}</span>
       </p>
       <div className="flex min-w-0 flex-col gap-3">
-        <h3 className="type-subheading flex flex-wrap items-center gap-2">
-          {title}
-          {status === "completed" ? null : (
-            <StatusBadge status={status} timing={timing} />
-          )}
-        </h3>
+        <div>
+          <h3 className="type-subheading flex flex-wrap items-center gap-2">
+            {title}
+            {status === "completed" ? null : (
+              <StatusBadge status={status} timing={timing} />
+            )}
+          </h3>
+          {clinicName ? (
+            <p className="text-sm text-muted-foreground">{clinicName}</p>
+          ) : null}
+        </div>
         {isEditing ? (
           <ConsultationForm
             idPrefix={idPrefix}

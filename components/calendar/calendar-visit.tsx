@@ -21,11 +21,17 @@ import {
   getDay,
   getTimeOfDay,
 } from "@/lib/diary/time";
-import type { Appointment, Consultation, Patient } from "@/lib/diary/types";
+import type {
+  Appointment,
+  Clinic,
+  Consultation,
+  Patient,
+} from "@/lib/diary/types";
 import { getVisitHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
 
 import { getPositionOfTimes } from "./calendar-scale";
+import { VisitLocation } from "./visit-location";
 
 const STATUS_CLASSES = {
   booked: "bg-primary text-primary-foreground",
@@ -39,6 +45,9 @@ type CalendarVisitProps = {
   appointment: Appointment;
   patient: Patient;
   visitTypeName: string;
+  clinic: Clinic;
+  /** False when there is only one location. */
+  showsLocation: boolean;
   consultation: Consultation | null;
   timing: VisitTiming;
   today: string;
@@ -49,6 +58,8 @@ export function CalendarVisit({
   appointment,
   patient,
   visitTypeName,
+  clinic,
+  showsLocation,
   consultation,
   timing,
   today,
@@ -60,6 +71,8 @@ export function CalendarVisit({
   const age = patient.dateOfBirth
     ? `, ${formatAge(patient.dateOfBirth, today).toLowerCase()}`
     : "";
+  const isStillToCome = timing === "later_today" || timing === "later_day";
+  const canChangeLocation = status === "booked" && isStillToCome;
   const isUnwritten = status === "completed" && consultation === null;
 
   return (
@@ -71,8 +84,18 @@ export function CalendarVisit({
         )}
         style={getPositionOfTimes(startsAt, endsAt)}
       >
-        <span className="absolute inset-x-1.5 top-0 truncate">
-          {start} {patient.name}
+        <span className="absolute inset-x-1 top-0 flex items-start gap-1">
+          <span className="min-w-0 flex-1 truncate">
+            {start} {patient.name}
+          </span>
+          {showsLocation ? (
+            <>
+              <span className="sr-only"> at {clinic.name}</span>
+              <span aria-hidden className="shrink-0 font-semibold">
+                {clinic.shortName}
+              </span>
+            </>
+          ) : null}
         </span>
       </PopoverTrigger>
       <PopoverContent
@@ -106,6 +129,14 @@ export function CalendarVisit({
               </dd>
             </>
           ) : null}
+          <dt className={cn(canChangeLocation && "self-center")}>Location</dt>
+          <dd>
+            <VisitLocation
+              appointmentId={appointment.id}
+              clinic={clinic}
+              canChange={canChangeLocation}
+            />
+          </dd>
           {consultation ? (
             <>
               <dt>Issue</dt>

@@ -1,3 +1,4 @@
+import { MapPinIcon } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -18,7 +19,7 @@ type VisitRowProps = {
   appointment: Appointment;
   patient: Patient;
   visitTypeName: string;
-  /** Null when every visit in the list is at the same place. */
+  /** Null when there is only one location. */
   clinicName: string | null;
   hasConsultation: boolean;
   timing: VisitTiming;
@@ -45,7 +46,10 @@ export function VisitRow({
       )}
     >
       <time
-        className={cn("type-time self-start", isOver && "text-muted-foreground")}
+        className={cn(
+          "type-time self-start",
+          isOver && "text-muted-foreground",
+        )}
       >
         {getTimeOfDay(appointment.startsAt)}
       </time>
@@ -60,6 +64,12 @@ export function VisitRow({
           <StatusBadge status={status} timing={timing} />
           <AllergyBadge allergies={patient.allergies} />
         </div>
+        {clinicName ? (
+          <p className="flex items-center gap-1 text-sm font-semibold">
+            <MapPinIcon aria-hidden className="size-4 shrink-0" />
+            {clinicName}
+          </p>
+        ) : null}
         <p
           className={cn(
             "text-sm",
@@ -67,7 +77,6 @@ export function VisitRow({
           )}
         >
           {visitTypeName}. {SOURCE_LABELS[appointment.source]}.{" "}
-          {clinicName ? `${clinicName}. ` : null}
           <PhoneLink phone={patient.phone} />
         </p>
       </div>

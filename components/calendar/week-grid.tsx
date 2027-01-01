@@ -1,14 +1,9 @@
 import Link from "next/link";
 
+import type { Session } from "@/lib/diary/schedule";
 import { getVisitTiming } from "@/lib/diary/status";
-import {
-  addDays,
-  formatDay,
-  getDay,
-  getTimeOfDay,
-  getWeekday,
-} from "@/lib/diary/time";
-import type { TimeOff, WorkingHours } from "@/lib/diary/types";
+import { addDays, formatDay, getDay, getTimeOfDay } from "@/lib/diary/time";
+import type { Clinic, TimeOff } from "@/lib/diary/types";
 import type { Visit } from "@/lib/diary/visits";
 import { getDayHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
@@ -35,7 +30,12 @@ const LABELLED_HOURS = Array.from(
 type WeekGridProps = {
   monday: string;
   visits: Visit[];
-  workingHours: WorkingHours[];
+  /** When the doctor works on each day of the week, starting on Monday. */
+  sessionsByDay: Session[][];
+  /** Null when every location is shown. */
+  selectedClinicId: number | null;
+  /** False when there is only one location, so its name says nothing. */
+  showsLocations: boolean;
   timeOff: TimeOff[];
   now: number;
 };
@@ -43,7 +43,9 @@ type WeekGridProps = {
 export function WeekGrid({
   monday,
   visits,
-  workingHours,
+  sessionsByDay,
+  selectedClinicId,
+  showsLocations,
   timeOff,
   now,
 }: WeekGridProps) {
@@ -60,39 +62,88 @@ export function WeekGrid({
     >
       <div className="grid min-w-[60rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
         <div className="sticky left-0 z-20 border-b bg-card" />
-        {days.map((day) => (
-          <Link
+        {days.map((day, index) => (
+          <DayHeading
             key={day}
-            href={getDayHref(day)}
-            className={cn(
-              "border-b border-l px-2 py-2.5 font-semibold underline underline-offset-4 outline-none hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-              day === today && "bg-accent",
-            )}
-          >
-            {formatDay(day, {
-              weekday: "short",
-              day: "numeric",
-              month: "short",
-            })}
-          </Link>
+            day={day}
+            isToday={day === today}
+            selectedClinicId={selectedClinicId}
+            locations={
+              showsLocations
+                ? describeLocations(
+                    visits.filter(
+                      (visit) => getDay(visit.appointment.startsAt) === day,
+                    ),
+                    sessionsByDay[index],
+                  )
+                : null
+            }
+          />
         ))}
         <HourLabels />
-        {days.map((day) => (
+        {days.map((day, index) => (
           <DayColumn
             key={day}
             day={day}
             visits={visits.filter(
               (visit) => getDay(visit.appointment.startsAt) === day,
             )}
-            workingHours={workingHours.filter(
-              (hours) => hours.weekday === getWeekday(day),
-            )}
+            sessions={sessionsByDay[index]}
+            selectedClinicId={selectedClinicId}
+            showsLocations={showsLocations}
             timeOff={timeOff.filter((block) => getDay(block.startsAt) === day)}
             now={now}
           />
         ))}
       </div>
     </div>
+  );
+}
+
+/** Where the bookings of a day are, or where the doctor usually is. */
+function describeLocations(visits: Visit[], sessions: Session[]): string {
+  if (visits.length > 0) {
+    const names = new Set(visits.map((visit) => visit.clinic.name));
+    return [...names].join(", ");
+  }
+  if (sessions.length === 0) return "Not working";
+
+  const usualNames = new Set(sessions.map((session) => session.clinic.name));
+  return `Usually ${[...usualNames].join(", ")}`;
+}
+
+type DayHeadingProps = {
+  day: string;
+  isToday: boolean;
+  selectedClinicId: number | null;
+  /** Null when there is only one location. */
+  locations: string | null;
+};
+
+/** The date, and where the doctor is that day. Opens the day. */
+function DayHeading({
+  day,
+  isToday,
+  selectedClinicId,
+  locations,
+}: DayHeadingProps) {
+  return (
+    <Link
+      href={getDayHref(day, selectedClinicId)}
+      className={cn(
+        "group border-b border-l px-2 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+        isToday && "bg-accent",
+      )}
+    >
+      <span className="block font-semibold underline underline-offset-4 group-hover:decoration-2">
+        {formatDay(day, { weekday: "short", day: "numeric", month: "short" })}
+      </span>
+      {locations ? (
+        <span className="mt-1 block text-xs text-muted-foreground">
+          {locations}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 
@@ -118,7 +169,9 @@ function HourLabels() {
 type DayColumnProps = {
   day: string;
   visits: Visit[];
-  workingHours: WorkingHours[];
+  sessions: Session[];
+  selectedClinicId: number | null;
+  showsLocations: boolean;
   timeOff: TimeOff[];
   now: number;
 };
@@ -126,20 +179,26 @@ type DayColumnProps = {
 function DayColumn({
   day,
   visits,
-  workingHours,
+  sessions,
+  selectedClinicId,
+  showsLocations,
   timeOff,
   now,
 }: DayColumnProps) {
+  function isShown(clinicId: number): boolean {
+    return selectedClinicId === null || selectedClinicId === clinicId;
+  }
+
   return (
     <div
       className="relative border-l bg-closed"
       style={{ height: CALENDAR_HEIGHT }}
     >
-      {workingHours.map((hours) => (
+      {sessions.map((session) => (
         <div
-          key={hours.id}
+          key={session.id}
           className="absolute inset-x-0 bg-card"
-          style={getPosition(hours.start, hours.end)}
+          style={getPosition(session.start, session.end)}
         />
       ))}
       {LABELLED_HOURS.map((hour) => (
@@ -160,18 +219,49 @@ function DayColumn({
         </p>
       ))}
       {day === getDay(now) ? <NowLine now={now} /> : null}
-      {visits.map((visit) => (
-        <CalendarVisit
-          key={visit.appointment.id}
-          appointment={visit.appointment}
-          patient={visit.patient}
-          visitTypeName={visit.visitType.name}
-          consultation={visit.consultation}
-          timing={getVisitTiming(visit.appointment.startsAt, now)}
-          today={getDay(now)}
-        />
-      ))}
+      {visits.map((visit) =>
+        isShown(visit.clinic.id) ? (
+          <CalendarVisit
+            key={visit.appointment.id}
+            appointment={visit.appointment}
+            patient={visit.patient}
+            visitTypeName={visit.visitType.name}
+            clinic={visit.clinic}
+            showsLocation={showsLocations}
+            consultation={visit.consultation}
+            timing={getVisitTiming(visit.appointment.startsAt, now)}
+            today={getDay(now)}
+          />
+        ) : (
+          <BusyTime
+            key={visit.appointment.id}
+            startsAt={visit.appointment.startsAt}
+            endsAt={visit.appointment.endsAt}
+            clinic={visit.clinic}
+          />
+        ),
+      )}
     </div>
+  );
+}
+
+type BusyTimeProps = { startsAt: number; endsAt: number; clinic: Clinic };
+
+/** A booking at another location. It shows that the time is not free. */
+function BusyTime({ startsAt, endsAt, clinic }: BusyTimeProps) {
+  return (
+    <p
+      className="absolute inset-x-1 flex items-start justify-between rounded-sm bg-elsewhere px-1 text-xs leading-[1.125rem] text-elsewhere-foreground outline -outline-offset-1 outline-elsewhere-border"
+      style={getPositionOfTimes(startsAt, endsAt)}
+    >
+      <span>
+        {getTimeOfDay(startsAt)} Busy
+        <span className="sr-only"> at {clinic.name}</span>
+      </span>
+      <span aria-hidden className="shrink-0 font-semibold">
+        {clinic.shortName}
+      </span>
+    </p>
   );
 }
 

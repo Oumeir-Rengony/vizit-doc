@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { unblockTime } from "@/lib/diary/bookings";
 import { useNow } from "@/lib/diary/clock";
+import { getSessions } from "@/lib/diary/schedule";
 import { useDiary } from "@/lib/diary/store";
 import {
   addDays,
@@ -25,7 +26,10 @@ import { getDayHref, getWeekHref } from "@/lib/hrefs";
 
 import { BlockTimeSheet } from "./block-time-sheet";
 import { DateNav } from "./date-nav";
+import { findSelectedClinic, LocationFilter } from "./location-filter";
 import { WeekGrid } from "./week-grid";
+
+const DAY_NUMBERS = [0, 1, 2, 3, 4, 5, 6];
 
 export function WeekScreen() {
   const searchParams = useSearchParams();
@@ -38,12 +42,24 @@ export function WeekScreen() {
   const monday = getMonday(day);
   const sunday = addDays(monday, 6);
 
+  const selectedClinic = findSelectedClinic(
+    diary.clinics,
+    searchParams.get("location"),
+  );
+  const selectedClinicId = selectedClinic ? selectedClinic.id : null;
+  const sessionsByDay = DAY_NUMBERS.map((dayNumber) =>
+    getSessions(diary, addDays(monday, dayNumber)),
+  );
+
   const visits = getVisits(diary, monday, 7);
   const timeOff = diary.timeOff.filter((block) => {
     const blockedDay = getDay(block.startsAt);
     return blockedDay >= monday && blockedDay <= sunday;
   });
   const clashes = visits.filter((visit) => isInBlockedTime(visit, timeOff));
+  function getHref(otherDay: string): string {
+    return getWeekHref(otherDay, selectedClinicId);
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -51,23 +67,30 @@ export function WeekScreen() {
         period="week"
         title={describeWeek(monday, sunday)}
         distance={describeWeekDistance(monday, getMonday(today))}
-        previousHref={getWeekHref(addDays(monday, -7))}
-        nextHref={getWeekHref(addDays(monday, 7))}
-        todayHref={getWeekHref(today)}
+        previousHref={getHref(addDays(monday, -7))}
+        nextHref={getHref(addDays(monday, 7))}
+        todayHref={getHref(today)}
         day={day}
-        getHref={getWeekHref}
+        getHref={getHref}
       />
       <div className="flex flex-wrap gap-2">
-        <AddBookingSheet day={day} />
+        <AddBookingSheet day={day} clinicId={selectedClinicId} />
         <BlockTimeSheet day={day} />
+        <LocationFilter
+          clinics={diary.clinics}
+          selectedClinicId={selectedClinicId}
+          day={day}
+          getHref={getWeekHref}
+        />
       </div>
 
       {clashes.length > 0 ? <ClashWarning clashes={clashes} /> : null}
-
       <WeekGrid
         monday={monday}
         visits={visits}
-        workingHours={diary.workingHours}
+        sessionsByDay={sessionsByDay}
+        selectedClinicId={selectedClinicId}
+        showsLocations={diary.clinics.length > 1}
         timeOff={timeOff}
         now={now}
       />
@@ -108,7 +131,9 @@ function ClashWarning({ clashes }: { clashes: Visit[] }) {
       <AlertTitle>{bookings} inside time you blocked</AlertTitle>
       <AlertDescription>
         Blocking time does not cancel bookings.{" "}
-        <Link href={getDayHref(firstDay)}>Open {formatLongDay(firstDay)}</Link>{" "}
+        <Link href={getDayHref(firstDay, null)}>
+          Open {formatLongDay(firstDay)}
+        </Link>{" "}
         to cancel or keep them.
       </AlertDescription>
     </Alert>

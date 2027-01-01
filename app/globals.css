@@ -42,6 +42,9 @@
   --color-missed: var(--missed);
   --color-missed-foreground: var(--missed-foreground);
   --color-closed: var(--closed);
+  --color-elsewhere: var(--elsewhere);
+  --color-elsewhere-foreground: var(--elsewhere-foreground);
+  --color-elsewhere-border: var(--elsewhere-border);
 
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
@@ -85,6 +88,9 @@
   --missed: #741230;
   --missed-foreground: #ffffff;
   --closed: #e9efe6;
+  --elsewhere: #d2d4d9;
+  --elsewhere-foreground: #474b55;
+  --elsewhere-border: #858a96;
 
   --whatsapp: #25d366;
   --whatsapp-foreground: #15332a;

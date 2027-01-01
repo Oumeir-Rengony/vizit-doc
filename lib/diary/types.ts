@@ -1,9 +1,5 @@
 export type AppointmentStatus =
-  | "booked"
-  | "arrived"
-  | "completed"
-  | "no_show"
-  | "cancelled";
+  "booked" | "arrived" | "completed" | "no_show" | "cancelled";
 
 export type BookingSource = "phone" | "walk_in";
 
@@ -16,13 +12,18 @@ export type Doctor = {
 export type Clinic = {
   id: number;
   name: string;
+  /** Fits on a booking in the calendar, such as "BR". */
+  shortName: string;
   address: string;
   area: string;
   phone: string;
+  /** False once removed. Old bookings still need its name. */
+  isActive: boolean;
 };
 
 export type WorkingHours = {
   id: number;
+  /** The usual location. A booking can still be anywhere. */
   clinicId: number;
   /** 0 is Sunday. */
   weekday: number;
