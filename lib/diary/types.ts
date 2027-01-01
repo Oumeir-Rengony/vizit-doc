@@ -21,6 +21,14 @@ export type Clinic = {
   isActive: boolean;
 };
 
+/** A pause within working hours, such as lunch. Bookings are still allowed. */
+export type Break = {
+  start: string;
+  end: string;
+  /** Such as "Lunch". Empty when there is none. */
+  note: string;
+};
+
 export type WorkingHours = {
   id: number;
   /** The usual location. A booking can still be anywhere. */
@@ -30,6 +38,8 @@ export type WorkingHours = {
   /** Times are written as "08:30". */
   start: string;
   end: string;
+  /** Earliest first. */
+  breaks: Break[];
 };
 
 export type VisitType = {

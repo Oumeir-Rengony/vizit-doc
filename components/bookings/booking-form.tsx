@@ -26,6 +26,7 @@ import { useNow } from "@/lib/diary/clock";
 import { getInteger, getText } from "@/lib/diary/form";
 import {
   getSessions,
+  describeBreaks,
   findNearestSession,
   type Session,
 } from "@/lib/diary/schedule";
@@ -100,6 +101,12 @@ export function BookingForm({
   const startsAt = hasTime ? toTime(day, timeOfDay) : now;
   const endsAt = startsAt + visitType.minutes * MINUTE_MS;
   const sessions = hasTime ? getSessions(diary, day) : [];
+  const breaksDuringVisit = sessions
+    .flatMap((session) => session.breaks)
+    .filter(
+      (pause) =>
+        startsAt < toTime(day, pause.end) && endsAt > toTime(day, pause.start),
+    );
   const visitsThatDay = hasTime ? getVisits(diary, day, 1) : [];
   const previousVisit = visitsThatDay.findLast(
     (visit) => visit.appointment.startsAt <= startsAt,
@@ -215,6 +222,14 @@ export function BookingForm({
             />
           </Field>
         </div>
+        {breaksDuringVisit.length > 0 ? (
+          <p role="status" className="rounded-lg bg-accent px-3 py-2 text-sm">
+            <span className="block font-semibold">
+              This is during your break
+            </span>
+            {describeBreaks(breaksDuringVisit)}. You can still add the booking.
+          </p>
+        ) : null}
         {activeClinics.length > 1 ? (
           <Field>
             <FieldLabel htmlFor="booking-clinic">Location</FieldLabel>

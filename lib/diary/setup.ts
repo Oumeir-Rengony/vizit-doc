@@ -1,6 +1,12 @@
 import { getDiary, updateDiary } from "./store";
 import { isTimeOfDay } from "./time";
-import type { ActionResult, Clinic, Doctor, WorkingHours } from "./types";
+import type {
+  ActionResult,
+  Break,
+  Clinic,
+  Doctor,
+  WorkingHours,
+} from "./types";
 
 // Towns offered when adding a location.
 export const AREAS = [
@@ -33,6 +39,9 @@ const PROBLEMS = {
   shortName: "Another location has that short name. Choose a different one.",
   days: "Choose at least one day.",
   time: "The end time must be after the start time.",
+  breakTime:
+    "Each break must end after it starts, and be inside the working hours.",
+  breakOverlap: "Two of those breaks overlap.",
   hours: "Those hours overlap hours you already have.",
   visit: "Give the visit a name, a length from 5 to 240 minutes and a fee.",
   profile: "Fill in your name, specialty and registration number.",
@@ -95,45 +104,112 @@ export function removeClinic(clinicId: number) {
   });
 }
 
-type NewHours = {
-  weekdays: number[];
-  start: string;
-  end: string;
-  clinicId: number;
-};
+export type HoursDetails = Pick<
+  WorkingHours,
+  "start" | "end" | "clinicId" | "breaks"
+>;
 
-export function addHours({
-  weekdays,
-  start,
-  end,
-  clinicId,
-}: NewHours): ActionResult {
+/** Adds the same hours to each of the weekdays. */
+export function addHours(
+  weekdays: number[],
+  details: HoursDetails,
+): ActionResult {
   if (weekdays.length === 0) return { problem: PROBLEMS.days };
-  if (!isTimeOfDay(start) || !isTimeOfDay(end) || end <= start) {
-    return { problem: PROBLEMS.time };
-  }
 
   const { workingHours, nextId } = getDiary();
-  const hasOverlap = workingHours.some(
-    (hours) =>
-      weekdays.includes(hours.weekday) &&
-      hours.start < end &&
-      hours.end > start,
-  );
-  if (hasOverlap) return { problem: PROBLEMS.hours };
+  const problem = findHoursProblem(details, weekdays, workingHours);
+  if (problem !== null) return { problem };
 
   const newHours: WorkingHours[] = weekdays.map((weekday, index) => ({
+    ...details,
+    breaks: sortBreaks(details.breaks),
     id: nextId + index,
-    clinicId,
     weekday,
-    start,
-    end,
   }));
   updateDiary({
     workingHours: [...workingHours, ...newHours],
     nextId: nextId + newHours.length,
   });
   return { problem: null };
+}
+
+/** Gives the same new details to each of the hours. Their weekdays stay. */
+export function changeHours(
+  hoursIds: number[],
+  details: HoursDetails,
+): ActionResult {
+  const { workingHours } = getDiary();
+  const weekdays = workingHours
+    .filter((hours) => hoursIds.includes(hours.id))
+    .map((hours) => hours.weekday);
+  const otherHours = workingHours.filter(
+    (hours) => !hoursIds.includes(hours.id),
+  );
+  const problem = findHoursProblem(details, weekdays, otherHours);
+  if (problem !== null) return { problem };
+
+  const breaks = sortBreaks(details.breaks);
+  updateDiary({
+    workingHours: workingHours.map((hours) =>
+      hoursIds.includes(hours.id) ? { ...hours, ...details, breaks } : hours,
+    ),
+  });
+  return { problem: null };
+}
+
+function findHoursProblem(
+  { start, end, breaks }: HoursDetails,
+  weekdays: number[],
+  otherHours: WorkingHours[],
+): string | null {
+  if (!isTimeOfDay(start) || !isTimeOfDay(end) || end <= start) {
+    return PROBLEMS.time;
+  }
+
+  const areBreaksInside = breaks.every(
+    (pause) =>
+      isTimeOfDay(pause.start) &&
+      isTimeOfDay(pause.end) &&
+      pause.end > pause.start &&
+      pause.start >= start &&
+      pause.end <= end,
+  );
+  if (!areBreaksInside) return PROBLEMS.breakTime;
+
+  const sortedBreaks = sortBreaks(breaks);
+  const doBreaksOverlap = sortedBreaks.some(
+    (pause, index) => index > 0 && sortedBreaks[index - 1].end > pause.start,
+  );
+  if (doBreaksOverlap) return PROBLEMS.breakOverlap;
+
+  const hasOverlap = otherHours.some(
+    (hours) =>
+      weekdays.includes(hours.weekday) &&
+      hours.start < end &&
+      hours.end > start,
+  );
+  return hasOverlap ? PROBLEMS.hours : null;
+}
+
+function sortBreaks(breaks: Break[]): Break[] {
+  return breaks.toSorted((first, second) =>
+    first.start.localeCompare(second.start),
+  );
+}
+
+/** Other weekdays with exactly the same hours, which often change together. */
+export function findSameHours(
+  hours: WorkingHours,
+  workingHours: WorkingHours[],
+): WorkingHours[] {
+  return workingHours.filter(
+    (candidate) =>
+      candidate.id !== hours.id &&
+      candidate.start === hours.start &&
+      candidate.end === hours.end &&
+      candidate.clinicId === hours.clinicId &&
+      JSON.stringify(candidate.breaks) === JSON.stringify(hours.breaks),
+  );
 }
 
 export function removeHours(hoursId: number) {

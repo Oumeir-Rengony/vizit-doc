@@ -14,7 +14,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useNow } from "@/lib/diary/clock";
-import { describeSessions, getSessions } from "@/lib/diary/schedule";
+import {
+  describeBreaks,
+  describeSessions,
+  getSessions,
+} from "@/lib/diary/schedule";
 import { useDiary } from "@/lib/diary/store";
 import {
   addDays,
@@ -47,7 +51,8 @@ export function DayScreen() {
     searchParams.get("location"),
   );
   const selectedClinicId = selectedClinic ? selectedClinic.id : null;
-  const hours = describeSessions(getSessions(diary, day));
+  const sessions = getSessions(diary, day);
+  const breaks = describeBreaks(sessions.flatMap((session) => session.breaks));
 
   let bookingCount = `${visits.length} booked.`;
   if (selectedClinic) {
@@ -84,7 +89,12 @@ export function DayScreen() {
         day={day}
         getHref={getHref}
       />
-      <p>{hours ? `Working ${hours}.` : "Not working on this date."}</p>
+      <p>
+        {sessions.length > 0
+          ? `Working ${describeSessions(sessions)}.`
+          : "Not working on this date."}
+        {breaks ? ` ${breaks}.` : null}
+      </p>
       <div className="flex flex-wrap items-center gap-4">
         <AddBookingSheet day={day} clinicId={selectedClinicId} />
         <p className="text-muted-foreground">{bookingCount}</p>

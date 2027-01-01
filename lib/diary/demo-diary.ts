@@ -9,6 +9,7 @@ import {
 } from "./time";
 import type {
   Appointment,
+  Break,
   Clinic,
   Consultation,
   ConsultationDetails,
@@ -78,16 +79,21 @@ type DemoSession = {
   weekday: number;
   start: string;
   end: string;
+  breaks: Break[];
   stops: Stop[];
 };
 
 // Some days are spent in one location. On others the doctor moves to another
 // one between two consultations, and often back again.
-const MORNING = { start: "08:30", end: "12:30" };
-const EVENING = { start: "16:00", end: "19:00" };
+const MORNING = { start: "08:30", end: "12:30", breaks: [] };
+const EVENING = { start: "16:00", end: "19:00", breaks: [] };
+const FULL_DAY = {
+  start: "08:30",
+  end: "17:00",
+  breaks: [{ start: "12:30", end: "13:30", note: "Lunch" }],
+};
 const SESSIONS: DemoSession[] = [
-  { weekday: 1, ...MORNING, stops: [{ from: "08:30", clinic: BELLE_ROSE }] },
-  { weekday: 1, ...EVENING, stops: [{ from: "16:00", clinic: BELLE_ROSE }] },
+  { weekday: 1, ...FULL_DAY, stops: [{ from: "08:30", clinic: BELLE_ROSE }] },
   {
     weekday: 2,
     ...MORNING,
@@ -98,8 +104,7 @@ const SESSIONS: DemoSession[] = [
     ],
   },
   { weekday: 2, ...EVENING, stops: [{ from: "16:00", clinic: PLATEAU }] },
-  { weekday: 3, ...MORNING, stops: [{ from: "08:30", clinic: PLATEAU }] },
-  { weekday: 3, ...EVENING, stops: [{ from: "16:00", clinic: PLATEAU }] },
+  { weekday: 3, ...FULL_DAY, stops: [{ from: "08:30", clinic: PLATEAU }] },
   {
     weekday: 4,
     ...MORNING,
@@ -327,7 +332,14 @@ export function createDemoDiary(now: number): Diary {
         const arrivesAt = toTime(day, stop.from);
         return startsAt < arrivesAt && startsAt >= arrivesAt - TRAVEL_MS;
       });
-      const isBooked = slotCount % 5 < bookedOutOfFive && !isTravelling;
+      const endsAt = startsAt + visitType.minutes * MINUTE_MS;
+      const isInBreak = session.breaks.some(
+        (pause) =>
+          startsAt < toTime(day, pause.end) &&
+          endsAt > toTime(day, pause.start),
+      );
+      const isFree = !isTravelling && !isInBreak;
+      const isBooked = slotCount % 5 < bookedOutOfFive && isFree;
       if (isBooked) {
         let patientId: number;
         if (visitType.name === "Child consultation") {
@@ -381,7 +393,7 @@ export function createDemoDiary(now: number): Diary {
   }
 
   const workingHours: WorkingHours[] = [];
-  for (const { weekday, start, end, stops } of SESSIONS) {
+  for (const { weekday, start, end, breaks, stops } of SESSIONS) {
     const [usualStop] = stops;
     workingHours.push({
       id: takeId(),
@@ -389,6 +401,7 @@ export function createDemoDiary(now: number): Diary {
       weekday,
       start,
       end,
+      breaks,
     });
   }
 

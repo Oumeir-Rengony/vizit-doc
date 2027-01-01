@@ -1,5 +1,5 @@
 import { getWeekday } from "./time";
-import type { Clinic, Diary } from "./types";
+import type { Break, Clinic, Diary } from "./types";
 
 // When the doctor works. Each booking has its own location, so the one here is
 // only a suggestion for new bookings.
@@ -11,6 +11,7 @@ export type Session = {
   clinic: Clinic;
   start: string;
   end: string;
+  breaks: Break[];
 };
 
 /** When the doctor works on a date, earliest first. */
@@ -21,10 +22,10 @@ export function getSessions(diary: Diary, day: string): Session[] {
   );
 
   const sessions: Session[] = [];
-  for (const { id, clinicId, start, end } of hoursOfDay) {
+  for (const { id, clinicId, start, end, breaks } of hoursOfDay) {
     const clinic = diary.clinics.find((candidate) => candidate.id === clinicId);
     if (!clinic) throw new Error(`Hours ${id} point to a missing location.`);
-    sessions.push({ id, clinic, start, end });
+    sessions.push({ id, clinic, start, end, breaks });
   }
 
   return sessions.toSorted((first, second) =>
@@ -46,6 +47,13 @@ export function describeSessions(sessions: Session[]): string {
   const times = sessions.map(({ start, end }) => `${start} to ${end}`);
   const clinicNames = new Set(sessions.map((session) => session.clinic.name));
   return `${times.join(", then ")}, usually at ${[...clinicNames].join(" and ")}`;
+}
+
+/** Such as "Lunch 12:30 to 13:30". Empty when there are no breaks. */
+export function describeBreaks(breaks: Break[]): string {
+  return breaks
+    .map(({ start, end, note }) => `${note || "Break"} ${start} to ${end}`)
+    .join(", ");
 }
 
 /** The session at a time, or else the next one that day, or else the last. */

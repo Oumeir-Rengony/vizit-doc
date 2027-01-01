@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Session } from "@/lib/diary/schedule";
 import { getVisitTiming } from "@/lib/diary/status";
 import { addDays, formatDay, getDay, getTimeOfDay } from "@/lib/diary/time";
-import type { Clinic, TimeOff } from "@/lib/diary/types";
+import type { Break, Clinic, TimeOff } from "@/lib/diary/types";
 import type { Visit } from "@/lib/diary/visits";
 import { getDayHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
@@ -209,6 +209,9 @@ function DayColumn({
           style={{ top: (hour - FIRST_HOUR) * HOUR_HEIGHT }}
         />
       ))}
+      {sessions.map((session) => (
+        <SessionBreaks key={session.id} breaks={session.breaks} />
+      ))}
       {timeOff.map((block) => (
         <p
           key={block.id}
@@ -243,6 +246,19 @@ function DayColumn({
       )}
     </div>
   );
+}
+
+/** Looks closed, with a note that says why, such as "Lunch". */
+function SessionBreaks({ breaks }: { breaks: Break[] }) {
+  return breaks.map(({ start, end, note }) => (
+    <p
+      key={start}
+      className="absolute inset-x-0 overflow-hidden bg-closed px-2 text-xs text-muted-foreground"
+      style={getPosition(start, end)}
+    >
+      {note || "Break"}
+    </p>
+  ));
 }
 
 type BusyTimeProps = { startsAt: number; endsAt: number; clinic: Clinic };

@@ -1,30 +1,30 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 
-import { DemoNotice } from "@/components/app/demo-notice";
-import { FormProblem } from "@/components/app/form-problem";
 import { FormSheetContent } from "@/components/app/form-sheet-content";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
-  FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import { getInteger, getText } from "@/lib/diary/form";
-import { addHours, removeHours, WEEKDAYS } from "@/lib/diary/setup";
-import type { Clinic, WorkingHours } from "@/lib/diary/types";
+import { describeBreaks } from "@/lib/diary/schedule";
+import {
+  addHours,
+  changeHours,
+  findSameHours,
+  type HoursDetails,
+  removeHours,
+  WEEKDAYS,
+} from "@/lib/diary/setup";
+import type { ActionResult, Clinic, WorkingHours } from "@/lib/diary/types";
 
+import { HoursForm } from "./hours-form";
 import { SetupSection } from "./setup-section";
 
 type HoursSectionProps = {
@@ -45,7 +45,7 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
     <SetupSection id="hours" title="Weekly hours">
       <p>
         When you work, and where you usually are. Each booking can still be at
-        any location.
+        any location. For a full day, add the hours once and give them a break.
       </p>
       {workingHours.length === 0 ? (
         <p>No weekly hours yet, so the whole calendar shows as closed.</p>
@@ -60,6 +60,7 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
                 .toSorted((first, second) =>
                   first.start.localeCompare(second.start),
                 )}
+              allHours={workingHours}
               clinics={clinics}
             />
           ))}
@@ -74,7 +75,7 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
             title="Add hours"
             description="The same hours can be added to several days at once."
           >
-            <HoursForm clinics={activeClinics} onAdded={handleAdded} />
+            <AddHoursForm clinics={activeClinics} onAdded={handleAdded} />
           </FormSheetContent>
         </Sheet>
       ) : null}
@@ -82,13 +83,57 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
   );
 }
 
+type AddHoursFormProps = { clinics: Clinic[]; onAdded: () => void };
+
+function AddHoursForm({ clinics, onAdded }: AddHoursFormProps) {
+  function handleSave(form: FormData, details: HoursDetails): ActionResult {
+    const weekdays = form.getAll("weekday").map(Number);
+    const result = addHours(weekdays, details);
+    if (result.problem === null) {
+      onAdded();
+    }
+    return result;
+  }
+
+  return (
+    <HoursForm
+      clinics={clinics}
+      hours={null}
+      submitLabel="Add hours"
+      onSave={handleSave}
+    >
+      <FieldSet>
+        <FieldLegend variant="label">Days</FieldLegend>
+        <div className="grid grid-cols-2 gap-3">
+          {WEEKDAYS.map((weekday) => (
+            <Field key={weekday.number} orientation="horizontal">
+              <Checkbox
+                id={`weekday-${weekday.number}`}
+                name="weekday"
+                value={String(weekday.number)}
+              />
+              <FieldLabel
+                htmlFor={`weekday-${weekday.number}`}
+                className="font-normal"
+              >
+                {weekday.name}
+              </FieldLabel>
+            </Field>
+          ))}
+        </div>
+      </FieldSet>
+    </HoursForm>
+  );
+}
+
 type WeekdayRowProps = {
   name: string;
   sessions: WorkingHours[];
+  allHours: WorkingHours[];
   clinics: Clinic[];
 };
 
-function WeekdayRow({ name, sessions, clinics }: WeekdayRowProps) {
+function WeekdayRow({ name, sessions, allHours, clinics }: WeekdayRowProps) {
   return (
     <div className="grid items-start gap-x-6 gap-y-1 border-t py-2 sm:grid-cols-[8rem_minmax(0,1fr)]">
       <dt className="font-semibold sm:py-1.5">{name}</dt>
@@ -97,19 +142,15 @@ function WeekdayRow({ name, sessions, clinics }: WeekdayRowProps) {
           <span className="block text-muted-foreground sm:py-1.5">Closed</span>
         ) : (
           <ul>
-            {sessions.map((hours) => {
-              const clinic = clinics.find(
-                (candidate) => candidate.id === hours.clinicId,
-              );
-              return (
-                <SessionRow
-                  key={hours.id}
-                  weekdayName={name}
-                  hours={hours}
-                  clinicName={clinic?.name ?? ""}
-                />
-              );
-            })}
+            {sessions.map((hours) => (
+              <HoursRow
+                key={hours.id}
+                weekdayName={name}
+                hours={hours}
+                allHours={allHours}
+                clinics={clinics}
+              />
+            ))}
           </ul>
         )}
       </dd>
@@ -117,117 +158,118 @@ function WeekdayRow({ name, sessions, clinics }: WeekdayRowProps) {
   );
 }
 
-type SessionRowProps = {
+type HoursRowProps = {
   weekdayName: string;
   hours: WorkingHours;
-  clinicName: string;
+  allHours: WorkingHours[];
+  clinics: Clinic[];
 };
 
-function SessionRow({ weekdayName, hours, clinicName }: SessionRowProps) {
+function HoursRow({ weekdayName, hours, allHours, clinics }: HoursRowProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const times = `${hours.start} to ${hours.end}`;
+  const clinic = clinics.find((candidate) => candidate.id === hours.clinicId);
+
+  function handleSaved() {
+    setIsOpen(false);
+    toast.add({ title: "Weekly hours saved", type: "success" });
+  }
 
   return (
-    <li className="flex items-center justify-between gap-4 py-1 sm:py-0">
-      <span>
-        {times}, usually at {clinicName}
-      </span>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-label={`Remove ${weekdayName}, ${times}`}
-        onClick={() => removeHours(hours.id)}
-      >
-        Remove
-      </Button>
+    <li className="flex items-start justify-between gap-4 py-1 sm:py-0">
+      <div className="sm:py-1.5">
+        {times}, usually at {clinic?.name}
+        {hours.breaks.length > 0 ? (
+          <span className="block text-sm text-muted-foreground">
+            {describeBreaks(hours.breaks)}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex gap-1">
+        <Sheet open={isOpen} onOpenChange={setIsOpen}>
+          <SheetTrigger
+            render={
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Edit ${weekdayName}, ${times}`}
+              />
+            }
+          >
+            Edit
+          </SheetTrigger>
+          <FormSheetContent
+            title={`Edit ${weekdayName}`}
+            description="Change the hours, the usual location or the breaks."
+          >
+            <EditHoursForm
+              hours={hours}
+              allHours={allHours}
+              clinics={clinics}
+              onSaved={handleSaved}
+            />
+          </FormSheetContent>
+        </Sheet>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={`Remove ${weekdayName}, ${times}`}
+          onClick={() => removeHours(hours.id)}
+        >
+          Remove
+        </Button>
+      </div>
     </li>
   );
 }
 
-type HoursFormProps = {
+type EditHoursFormProps = {
+  hours: WorkingHours;
+  allHours: WorkingHours[];
   clinics: Clinic[];
-  onAdded: () => void;
+  onSaved: () => void;
 };
 
-function HoursForm({ clinics, onAdded }: HoursFormProps) {
-  const [problem, setProblem] = useState<string | null>(null);
+function EditHoursForm({
+  hours,
+  allHours,
+  clinics,
+  onSaved,
+}: EditHoursFormProps) {
+  const sameHours = findSameHours(hours, allHours);
+  const sameDayNames = WEEKDAYS.filter((weekday) =>
+    sameHours.some((candidate) => candidate.weekday === weekday.number),
+  ).map((weekday) => weekday.name);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const result = addHours({
-      weekdays: form.getAll("weekday").map(Number),
-      start: getText(form, "start"),
-      end: getText(form, "end"),
-      clinicId: getInteger(form, "clinic") ?? clinics[0].id,
-    });
+  function handleSave(form: FormData, details: HoursDetails): ActionResult {
+    const changesSameHours = form.get("same-hours") !== null;
+    const sameHoursIds = sameHours.map((candidate) => candidate.id);
+    const hoursIds = changesSameHours
+      ? [hours.id, ...sameHoursIds]
+      : [hours.id];
 
-    setProblem(result.problem);
+    const result = changeHours(hoursIds, details);
     if (result.problem === null) {
-      onAdded();
+      onSaved();
     }
+    return result;
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <FieldGroup>
-        <FieldSet>
-          <FieldLegend variant="label">Days</FieldLegend>
-          <div className="grid grid-cols-2 gap-3">
-            {WEEKDAYS.map((weekday) => (
-              <Field key={weekday.number} orientation="horizontal">
-                <Checkbox
-                  id={`weekday-${weekday.number}`}
-                  name="weekday"
-                  value={String(weekday.number)}
-                />
-                <FieldLabel
-                  htmlFor={`weekday-${weekday.number}`}
-                  className="font-normal"
-                >
-                  {weekday.name}
-                </FieldLabel>
-              </Field>
-            ))}
-          </div>
-        </FieldSet>
-        <div className="grid grid-cols-2 gap-3">
-          <Field>
-            <FieldLabel htmlFor="hours-start">From</FieldLabel>
-            <Input
-              id="hours-start"
-              name="start"
-              type="time"
-              required
-              defaultValue="09:00"
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="hours-end">To</FieldLabel>
-            <Input
-              id="hours-end"
-              name="end"
-              type="time"
-              required
-              defaultValue="16:00"
-            />
-          </Field>
-        </div>
-        <Field>
-          <FieldLabel htmlFor="hours-clinic">Usual location</FieldLabel>
-          <NativeSelect id="hours-clinic" name="clinic" className="w-full">
-            {clinics.map((clinic) => (
-              <NativeSelectOption key={clinic.id} value={clinic.id}>
-                {clinic.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+    <HoursForm
+      clinics={clinics.filter((clinic) => clinic.isActive)}
+      hours={hours}
+      submitLabel="Save hours"
+      onSave={handleSave}
+    >
+      {sameDayNames.length > 0 ? (
+        <Field orientation="horizontal">
+          <Checkbox id="same-hours" name="same-hours" />
+          <FieldLabel htmlFor="same-hours" className="font-normal">
+            Also change {sameDayNames.join(", ")}, with the same hours
+          </FieldLabel>
         </Field>
-        <FormProblem problem={problem} />
-        <DemoNotice />
-        <Button type="submit" size="lg">
-          Add hours
-        </Button>
-      </FieldGroup>
-    </form>
+      ) : null}
+    </HoursForm>
   );
 }

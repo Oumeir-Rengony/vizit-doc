@@ -20,7 +20,7 @@ Each colour has one job. Do not borrow it for anything else.
 | Mango | `waiting` | A patient who has arrived and is waiting, the current time, and warnings |
 | Sage | `finished` | A finished visit |
 | Wine | `destructive`, `missed` | No-shows, mistakes and deleting |
-| Closed | `closed` | Calendar hours outside working hours |
+| Closed | `closed` | Calendar hours outside working hours, and breaks, which also show their note |
 | Grey | `elsewhere` | Bookings at a location that is filtered out. It has no green in it, so that it is not mistaken for closed or finished |
 | WhatsApp green | `whatsapp` | Links that open a WhatsApp chat with the owner, and nothing else |
 | Logo | `logo`, `logo-foreground` | The VizitDocter mark, and nothing else |
