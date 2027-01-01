@@ -11,10 +11,12 @@ import {
   FIRST_HOUR,
   getHeightOfHours,
   getHoursFromTop,
+  getPlacement,
   getPosition,
   getPositionOfTimes,
   LAST_HOUR,
   SCALE_CLASSES,
+  type TimePlacement,
 } from "./calendar-scale";
 import { CalendarVisit } from "./calendar-visit";
 
@@ -49,6 +51,9 @@ export function CalendarGrid({
 }: CalendarGridProps) {
   const today = getDay(now);
   const isWeek = days.length > 1;
+  const nowPlacement = days.includes(today)
+    ? getPlacement(getTimeOfDay(now))
+    : null;
 
   return (
     // Focusable, so that keyboard users can scroll it on a small screen.
@@ -85,7 +90,10 @@ export function CalendarGrid({
             }
           />
         ))}
-        <HourLabels />
+        {nowPlacement === "before" ? (
+          <NowStrip days={days} now={now} placement="before" />
+        ) : null}
+        <HourLabels now={now} nowPlacement={nowPlacement} />
         {days.map((day, index) => (
           <DayColumn
             key={day}
@@ -98,8 +106,12 @@ export function CalendarGrid({
             showsLocations={showsLocations}
             timeOff={timeOff.filter((block) => getDay(block.startsAt) === day)}
             now={now}
+            showsNowLine={nowPlacement === "within"}
           />
         ))}
+        {nowPlacement === "after" ? (
+          <NowStrip days={days} now={now} placement="after" />
+        ) : null}
       </div>
     </div>
   );
@@ -142,22 +154,37 @@ function DayHeading({ day, isToday, locations }: DayHeadingProps) {
   );
 }
 
-function HourLabels() {
+type HourLabelsProps = {
+  now: number;
+  /** Null when today is not shown. */
+  nowPlacement: TimePlacement | null;
+};
+
+function HourLabels({ now, nowPlacement }: HourLabelsProps) {
   return (
     <div
       className="sticky left-0 z-20 bg-card"
       style={{ height: CALENDAR_HEIGHT }}
     >
+      {/* The first and last hour only have room for a label beside a strip. */}
+      {nowPlacement === "before" ? <HourLabel hour={FIRST_HOUR} /> : null}
       {LABELLED_HOURS.map((hour) => (
-        <span
-          key={hour}
-          className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
-          style={{ top: getHeightOfHours(hour - FIRST_HOUR) }}
-        >
-          {hour}:00
-        </span>
+        <HourLabel key={hour} hour={hour} />
       ))}
+      {nowPlacement === "after" ? <HourLabel hour={LAST_HOUR} /> : null}
+      {nowPlacement === "within" ? <NowLabelAtTime now={now} /> : null}
     </div>
+  );
+}
+
+function HourLabel({ hour }: { hour: number }) {
+  return (
+    <span
+      className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
+      style={{ top: getHeightOfHours(hour - FIRST_HOUR) }}
+    >
+      {hour}:00
+    </span>
   );
 }
 
@@ -169,6 +196,8 @@ type DayColumnProps = {
   showsLocations: boolean;
   timeOff: TimeOff[];
   now: number;
+  /** True for every day of the week, because the line crosses all of them. */
+  showsNowLine: boolean;
 };
 
 function DayColumn({
@@ -179,6 +208,7 @@ function DayColumn({
   showsLocations,
   timeOff,
   now,
+  showsNowLine,
 }: DayColumnProps) {
   function isShown(locationId: number): boolean {
     return selectedLocationId === null || selectedLocationId === locationId;
@@ -210,7 +240,12 @@ function DayColumn({
       {timeOff.map((block) => (
         <CalendarBlockedTime key={block.id} block={block} today={getDay(now)} />
       ))}
-      {day === getDay(now) ? <NowLine now={now} /> : null}
+      {showsNowLine ? (
+        <NowLine
+          top={getHeightOfHours(getHoursFromTop(getTimeOfDay(now)))}
+          isToday={day === getDay(now)}
+        />
+      ) : null}
       {visits.map((visit) =>
         isShown(visit.location.id) ? (
           <CalendarVisit
@@ -270,16 +305,74 @@ function BusyTime({ startsAt, endsAt, location }: BusyTimeProps) {
   );
 }
 
-function NowLine({ now }: { now: number }) {
-  const hoursFromTop = getHoursFromTop(getTimeOfDay(now));
-  const isInView = hoursFromTop > 0 && hoursFromTop < LAST_HOUR - FIRST_HOUR;
-  if (!isInView) return null;
+type NowStripProps = {
+  days: string[];
+  now: number;
+  placement: "before" | "after";
+};
 
+/**
+ * Keeps the current time in sight before the first hour and after the last
+ * one. It is not to scale.
+ */
+function NowStrip({ days, now, placement }: NowStripProps) {
+  const today = getDay(now);
+
+  return (
+    <>
+      {/* Below the hour labels, because the nearest one reaches into it. */}
+      <div className="sticky left-0 z-10 h-11 bg-card">
+        <NowLabel now={now} top="50%" />
+      </div>
+      {days.map((day) => (
+        <div
+          key={day}
+          className={cn(
+            "relative border-l bg-closed",
+            placement === "before" ? "border-b" : "border-t",
+          )}
+        >
+          <NowLine top="50%" isToday={day === today} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+function NowLabelAtTime({ now }: { now: number }) {
+  const top = getHeightOfHours(getHoursFromTop(getTimeOfDay(now)));
+  // Stays inside the calendar just before the last hour ends. Otherwise the
+  // calendar would get a vertical scrollbar.
+  return <NowLabel now={now} top={`min(${top}, 100% - 0.625rem)`} />;
+}
+
+/** The current time, beside the hours. */
+function NowLabel({ now, top }: { now: number; top: string }) {
+  return (
+    <p
+      className="absolute right-1 -translate-y-1/2 rounded-sm bg-waiting px-1 text-xs leading-5 font-semibold text-waiting-foreground tabular-nums ring-1 ring-foreground/40"
+      style={{ top }}
+    >
+      <span className="sr-only">Now </span>
+      {getTimeOfDay(now)}
+    </p>
+  );
+}
+
+type NowLineProps = { top: string; isToday: boolean };
+
+/** Strong on today. Faint on other days, where it only leads to the label. */
+function NowLine({ top, isToday }: NowLineProps) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 h-1 -translate-y-1/2 bg-waiting ring-1 ring-foreground/40"
-      style={{ top: getHeightOfHours(hoursFromTop) }}
+      className={cn(
+        "pointer-events-none absolute inset-x-0 -translate-y-1/2",
+        isToday
+          ? "h-1 bg-waiting ring-1 ring-foreground/40"
+          : "h-px bg-foreground/40",
+      )}
+      style={{ top }}
     />
   );
 }

@@ -70,6 +70,7 @@ The base size is 17px. Nothing goes below 14px.
 - One filled button per group, for the most likely next step. The rest are outlined or plain.
 - The calendar is the first page. There is no separate home page, because a second list of today's bookings is a second way to do the same work. What a doctor needs at a glance is the summary of today above the calendar.
 - On a phone the calendar shows one day at a time, and an hour is taller so that a booking is easier to press. From 48rem up it shows the week. The bookings and their details work the same in both.
+- When today is shown, the current time is always written beside the hours of the calendar. Before the first hour or after the last one, it sits in a strip above or below them. A line leads from it across the week, behind the bookings: strong on today, faint on the other days.
 - A booking changes in one place only: its details (`VisitDetails`), which open beside it. Do not add a second way.
 - A booking whose start time has passed without an answer is white with a wine outline, so that it does not look like one still to come.
 - The details of a booking ask one question, such as "Did Lucas B. come?", and the buttons are its answers. Edit sits beside the date, because it changes the booking and is not an answer.

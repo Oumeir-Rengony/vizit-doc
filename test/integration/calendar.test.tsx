@@ -369,6 +369,30 @@ describe("what the calendar shows", () => {
     expect(screen.getByText(/10:30 Busy/)).toBeVisible();
   });
 
+  it.each([
+    { time: "05:40", when: "before the first hour", edgeLabel: "7:00" },
+    { time: "10:24", when: "during the day", edgeLabel: null },
+    { time: "21:15", when: "after the last hour", edgeLabel: "20:00" },
+  ])("shows the current time $when", ({ time, edgeLabel }) => {
+    setNow(TODAY, time);
+    renderScreen(<CalendarScreen />);
+    const calendar = within(
+      screen.getByRole("region", { name: "Week calendar" }),
+    );
+
+    expect(calendar.getByText(time)).toHaveTextContent(`Now ${time}`);
+    for (const label of ["7:00", "20:00"]) {
+      const count = label === edgeLabel ? 1 : 0;
+      expect(calendar.queryAllByText(label)).toHaveLength(count);
+    }
+  });
+
+  it("does not show the current time in another week", () => {
+    goTo("/?day=2026-03-18");
+    renderScreen(<CalendarScreen />);
+    expect(screen.queryByText("10:00", { ignore: "span" })).toBeNull();
+  });
+
   it("opens today when the address has no valid day", () => {
     goTo("/?day=someday");
     renderScreen(<CalendarScreen />);
