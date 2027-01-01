@@ -44,8 +44,16 @@ function DeleteConsultationContent({
 }: ConsultationToDelete) {
   function handleDelete() {
     dialogHandle.close();
-    deleteConsultation(consultationId);
-    toast.add({ title: "Consultation deleted", type: "success" });
+    const wasDeleted = deleteConsultation(consultationId);
+    if (wasDeleted) {
+      toast.add({ title: "Consultation deleted", type: "success" });
+    } else {
+      toast.add({
+        title: "Consultation not deleted",
+        description: "It is locked now, so it stays in the history.",
+        type: "error",
+      });
+    }
   }
 
   return (

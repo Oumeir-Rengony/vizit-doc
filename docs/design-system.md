@@ -68,6 +68,7 @@ The base size is 17px. Nothing goes below 14px.
 - Buttons and inputs are at least 40px high, so they work on a phone or tablet.
 - One filled button per group, for the most likely next step. The rest are outlined or plain.
 - In the week, the details of a booking ask one question, such as "Did Lucas B. come?", and the buttons are its answers. Edit sits beside the date, because it changes the booking and is not an answer.
+- In the week, the doctor writes the notes and the final fee straight into the details of a booking, while the patient is marked as arrived. In any other state they are locked: the same fields lose their line, and one short line above them says how to unlock them. After the day of the visit they stay locked, without a message. A consultation without a booking locks after the day it was written. The text to read is also the field to type in, on a ruled line, and each change is saved at once. Do not add a separate view for editing.
 - Lists are rows with a line between them, not cards. A card is for a group of facts, such as the summary of a patient.
 - Forms open in a panel on the right, so the diary stays in place behind them.
 - On a small screen, the main menu sits along the bottom.

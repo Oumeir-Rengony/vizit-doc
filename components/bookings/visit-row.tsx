@@ -2,7 +2,11 @@ import { MapPinIcon } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
-import { getCurrentStatus, type VisitTiming } from "@/lib/diary/status";
+import {
+  canWriteDetails,
+  getCurrentStatus,
+  type VisitTiming,
+} from "@/lib/diary/status";
 import { getTimeOfDay } from "@/lib/diary/time";
 import type { Appointment, Patient } from "@/lib/diary/types";
 import { getPatientHref, getVisitHref } from "@/lib/hrefs";
@@ -37,7 +41,8 @@ export function VisitRow({
   const status = getCurrentStatus(appointment.status, timing);
   const isWaiting = status === "arrived";
   const isOver = status === "completed" || status === "no_show";
-  const hasSeenPatient = status === "arrived" || status === "completed";
+  const canWrite = canWriteDetails(status, timing);
+  const writeLabel = hasConsultation ? "Edit consultation" : "Add consultation";
 
   return (
     <li
@@ -86,12 +91,12 @@ export function VisitRow({
         </p>
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-2 md:col-start-3 md:justify-end">
-        {hasSeenPatient ? (
+        {canWrite || hasConsultation ? (
           <Link
             href={getVisitHref(patient.id, appointment.id)}
             className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           >
-            {hasConsultation ? "Edit consultation" : "Add consultation"}
+            {canWrite ? writeLabel : "View consultation"}
           </Link>
         ) : null}
         <VisitActions

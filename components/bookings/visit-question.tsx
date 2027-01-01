@@ -59,21 +59,22 @@ export function VisitQuestion({
             ? `${patientName} didn't come`
             : "This visit is finished"}
         </p>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => changeStatus(appointment.id, "booked")}
-        >
-          Undo
-        </Button>
+        {changes.includes("booked") ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => changeStatus(appointment.id, "booked")}
+          >
+            Undo
+          </Button>
+        ) : null}
       </div>
     );
   }
 
   if (canBeNoShow) {
-    // On an earlier day nobody is still waiting, so arriving finishes the visit.
-    const canWait = changes.includes("arrived");
-    const statusAfterArriving = canWait ? "arrived" : "completed";
+    // On an earlier day nobody can arrive any more, only have been seen.
+    const canArrive = changes.includes("arrived");
 
     return (
       <div className="flex flex-col gap-3">
@@ -82,11 +83,13 @@ export function VisitQuestion({
           <Button
             size="sm"
             className="flex-1"
-            onClick={() => changeStatus(appointment.id, statusAfterArriving)}
+            onClick={() =>
+              changeStatus(appointment.id, canArrive ? "arrived" : "completed")
+            }
           >
-            Arrived
+            {canArrive ? "Arrived" : "Finished"}
           </Button>
-          {canWait ? (
+          {canArrive ? (
             <Button
               size="sm"
               variant="outline"

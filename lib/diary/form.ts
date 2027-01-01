@@ -11,7 +11,11 @@ export function getText(
 
 /** Null when the field is empty or not a whole number. */
 export function getInteger(form: FormData, name: string): number | null {
-  const text = getText(form, name);
+  return toInteger(getText(form, name));
+}
+
+/** Null when the text is empty or not a whole number. */
+export function toInteger(text: string): number | null {
   if (text === "") return null;
 
   const value = Number(text);

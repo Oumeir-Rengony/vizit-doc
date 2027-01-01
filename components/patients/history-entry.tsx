@@ -2,12 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { LockedDetails } from "@/components/bookings/locked-details";
 import { StatusBadge } from "@/components/bookings/status-badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { formatFee } from "@/lib/diary/fee";
 import { addConsultation, saveConsultation } from "@/lib/diary/patients";
-import { getCurrentStatus, type VisitTiming } from "@/lib/diary/status";
+import {
+  canWriteDetails,
+  getCurrentStatus,
+  type VisitTiming,
+} from "@/lib/diary/status";
 import { formatDate, getDay, getTimeOfDay } from "@/lib/diary/time";
 import type {
   ActionResult,
@@ -44,7 +49,7 @@ export function HistoryEntry({
   isOpenAtFirst,
 }: HistoryEntryProps) {
   const entryRef = useRef<HTMLLIElement>(null);
-  const [isEditing, setIsEditing] = useState(isOpenAtFirst);
+  const [wantsToEdit, setWantsToEdit] = useState(isOpenAtFirst);
 
   // The link to a visit can point to an entry far down the history.
   useEffect(() => {
@@ -67,7 +72,7 @@ export function HistoryEntry({
     }
 
     if (result.problem === null) {
-      setIsEditing(false);
+      setWantsToEdit(false);
       toast.add({ title: "Consultation saved", type: "success" });
     }
     return result;
@@ -77,6 +82,12 @@ export function HistoryEntry({
   const status = appointment
     ? getCurrentStatus(appointment.status, timing)
     : "completed";
+  const isEarlierDay = timing === "earlier_day";
+  // Without a booking there is no status, so only the day can lock it.
+  const canWrite = appointment
+    ? canWriteDetails(status, timing)
+    : !isEarlierDay;
+  const isEditing = wantsToEdit && canWrite;
   const idPrefix = appointment
     ? `visit-${appointment.id}`
     : `consultation-${consultation?.id}`;
@@ -102,13 +113,14 @@ export function HistoryEntry({
             <p className="text-sm text-muted-foreground">{clinicName}</p>
           ) : null}
         </div>
+        {canWrite || isEarlierDay ? null : <LockedDetails status={status} />}
         {isEditing ? (
           <ConsultationForm
             idPrefix={idPrefix}
             details={consultation ?? undefined}
             appointment={appointment}
             onSave={handleSave}
-            onCancel={() => setIsEditing(false)}
+            onCancel={() => setWantsToEdit(false)}
           />
         ) : null}
         {!isEditing && consultation ? (
@@ -117,36 +129,41 @@ export function HistoryEntry({
               consultation={consultation}
               feeInRupees={appointment ? appointment.feeInRupees : null}
             />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setIsEditing(true)}
-              >
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                aria-haspopup="dialog"
-                onClick={() =>
-                  openDeleteConsultationDialog({
-                    consultationId: consultation.id,
-                    date,
-                  })
-                }
-              >
-                Delete
-              </Button>
-            </div>
+            {canWrite ? (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setWantsToEdit(true)}
+                >
+                  Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  aria-haspopup="dialog"
+                  onClick={() =>
+                    openDeleteConsultationDialog({
+                      consultationId: consultation.id,
+                      date,
+                    })
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : null}
-        {!isEditing && !consultation ? (
+        {!canWrite && !consultation ? (
+          <p className="text-muted-foreground">Nothing was written.</p>
+        ) : null}
+        {canWrite && !isEditing && !consultation ? (
           <Button
             size="sm"
             variant="outline"
             className="self-start"
-            onClick={() => setIsEditing(true)}
+            onClick={() => setWantsToEdit(true)}
           >
             Add issue, diagnosis and medication
           </Button>

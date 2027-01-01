@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 
+import { DemoNotice } from "@/components/app/demo-notice";
 import { AllergyBadge } from "@/components/bookings/allergy-badge";
 import { EditBookingButton } from "@/components/bookings/edit-booking-button";
-import { PhoneLink } from "@/components/bookings/phone-link";
 import { StatusBadge } from "@/components/bookings/status-badge";
 import { VisitQuestion } from "@/components/bookings/visit-question";
 import {
@@ -15,9 +15,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { formatFee } from "@/lib/diary/fee";
-import { describeAllergies } from "@/lib/diary/patients";
 import {
   canEditBooking,
+  canWriteDetails,
   getCurrentStatus,
   type VisitTiming,
 } from "@/lib/diary/status";
@@ -37,6 +37,8 @@ import { getVisitHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
 
 import { getPositionOfTimes } from "./calendar-scale";
+import { VisitFacts } from "./visit-notes/visit-facts";
+import { VisitNotes } from "./visit-notes/visit-notes";
 
 const STATUS_CLASSES = {
   booked: "bg-primary text-primary-foreground",
@@ -77,7 +79,7 @@ export function CalendarVisit({
   const age = patient.dateOfBirth
     ? formatAge(patient.dateOfBirth, today)
     : null;
-  const isUnwritten = status === "completed" && consultation === null;
+  const canWrite = canWriteDetails(status, timing);
 
   return (
     <Popover>
@@ -141,45 +143,29 @@ export function CalendarVisit({
           <AllergyBadge allergies={patient.allergies} />
         </div>
 
-        <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 wrap-anywhere whitespace-pre-line [&_dt]:text-muted-foreground">
-          {patient.allergies ? null : (
-            <>
-              <dt>Allergies</dt>
-              <dd>{describeAllergies(patient.allergies)}</dd>
-            </>
-          )}
-          <dt>Conditions</dt>
-          <dd>{patient.conditions || "None recorded"}</dd>
-          {patient.phone ? (
-            <>
-              <dt>Mobile number</dt>
-              <dd>
-                <PhoneLink phone={patient.phone} />
-              </dd>
-            </>
-          ) : null}
-          <dt>Location</dt>
-          <dd>{clinic.name}</dd>
-          {appointment.feeInRupees === null ? null : (
-            <>
-              <dt>Fee</dt>
-              <dd>{formatFee(appointment.feeInRupees)}</dd>
-            </>
-          )}
-          {consultation ? (
-            <>
-              <dt>Issue</dt>
-              <dd>{consultation.issue || "Not recorded"}</dd>
-              <dt>Diagnosis</dt>
-              <dd>{consultation.diagnosis || "Not recorded"}</dd>
-              <dt>Medication given</dt>
-              <dd>{consultation.medication || "None"}</dd>
-            </>
-          ) : null}
-        </dl>
-        {isUnwritten ? (
-          <p className="text-muted-foreground">No consultation written yet.</p>
-        ) : null}
+        {/* Before the day of the visit there is nothing to write yet. */}
+        {timing === "later_day" ? (
+          <VisitFacts patient={patient} clinic={clinic}>
+            {appointment.feeInRupees === null ? null : (
+              <>
+                <dt>Fee</dt>
+                <dd>{formatFee(appointment.feeInRupees)}</dd>
+              </>
+            )}
+          </VisitFacts>
+        ) : (
+          <>
+            <VisitNotes
+              appointment={appointment}
+              patient={patient}
+              clinic={clinic}
+              consultation={consultation}
+              status={status}
+              timing={timing}
+            />
+            {canWrite ? <DemoNotice /> : null}
+          </>
+        )}
 
         <div className="border-t pt-4">
           <VisitQuestion

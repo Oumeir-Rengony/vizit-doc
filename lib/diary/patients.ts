@@ -1,6 +1,7 @@
 import { createPatient, findPatient } from "./bookings";
 import { findFeeProblem } from "./fee";
 import { cleanPhone } from "./phone";
+import { canWriteDetails, getVisitTiming } from "./status";
 import { getDiary, updateDiary } from "./store";
 import { getDay, isDay } from "./time";
 import type {
@@ -25,6 +26,9 @@ const PROBLEMS = {
     "A patient with that name and number already exists. Search for them in Patients.",
   consultation:
     "Fill in the issue, the diagnosis or the medication before saving.",
+  locked:
+    "These details can only be changed on the day of the visit, while the patient is marked as arrived.",
+  dayIsOver: "A consultation can only be changed on the day it was written.",
 };
 
 /** Lower case and without accents, so that "noel" finds "Jean-Noël". */
@@ -74,8 +78,7 @@ function isEmptyConsultation(details: ConsultationDetails): boolean {
 }
 
 type AddPatientResult =
-  | { problem: string; patientId: null }
-  | { problem: null; patientId: number };
+  { problem: string; patientId: null } | { problem: null; patientId: number };
 
 /** Adds the patient, and their first consultation if it was filled in. */
 export function addPatient(
@@ -145,6 +148,19 @@ export function saveMedicalSummary(patientId: number, summary: MedicalSummary) {
   updatePatient(patientId, summary);
 }
 
+/** The screens can be a little out of date, so each action checks this again. */
+function isLocked(booking: Appointment): boolean {
+  const timing = getVisitTiming(booking.startsAt, Date.now());
+  return !canWriteDetails(booking.status, timing);
+}
+
+/** Without a booking, the day it was written is all that can lock it. */
+function isWrittenEarlier(consultation: Consultation): boolean {
+  const { appointmentId, createdAt } = consultation;
+  const timing = getVisitTiming(createdAt, Date.now());
+  return appointmentId === null && timing === "earlier_day";
+}
+
 function findConsultationProblem(
   details: ConsultationDetails,
   appointmentId: number | null,
@@ -156,6 +172,7 @@ function findConsultationProblem(
     (appointment) => appointment.id === appointmentId,
   );
   if (!booking) return null;
+  if (isLocked(booking)) return PROBLEMS.locked;
   return findFeeProblem({ visitTypeId: booking.visitTypeId, feeInRupees });
 }
 
@@ -206,11 +223,13 @@ export function addConsultation(
 }
 
 export function saveConsultation(
-  { id: consultationId, appointmentId }: Consultation,
+  written: Consultation,
   details: ConsultationDetails,
   /** The fee of the booking. Ignored when there is no booking. */
   feeInRupees: number | null,
 ): ActionResult {
+  const { id: consultationId, appointmentId } = written;
+  if (isWrittenEarlier(written)) return { problem: PROBLEMS.dayIsOver };
   const problem = findConsultationProblem(details, appointmentId, feeInRupees);
   if (problem !== null) return { problem };
 
@@ -226,12 +245,98 @@ export function saveConsultation(
   return { problem: null };
 }
 
-/** Deletes what the doctor wrote. If it belonged to a visit, the visit stays. */
-export function deleteConsultation(consultationId: number) {
-  const { consultations } = getDiary();
+const NOTHING_WRITTEN: ConsultationDetails = {
+  issue: "",
+  diagnosis: "",
+  medication: "",
+};
+
+/**
+ * Saves one part of what the doctor wrote about a booking. The consultation
+ * starts with the first text, and goes away when all of it is cleared.
+ */
+export function saveNote(
+  appointmentId: number,
+  field: keyof ConsultationDetails,
+  text: string,
+) {
+  const { appointments, consultations, nextId } = getDiary();
+  const booking = appointments.find(
+    (appointment) => appointment.id === appointmentId,
+  );
+  if (!booking || isLocked(booking)) return;
+
+  const written = consultations.find(
+    (consultation) => consultation.appointmentId === appointmentId,
+  );
+  const consultation: Consultation = {
+    ...NOTHING_WRITTEN,
+    id: nextId,
+    patientId: booking.patientId,
+    appointmentId,
+    createdAt: booking.startsAt,
+    ...written,
+    [field]: text.trim(),
+  };
+
+  if (isEmptyConsultation(consultation)) {
+    if (written) deleteConsultation(written.id);
+    return;
+  }
+  if (written) {
+    updateDiary({
+      consultations: consultations.map((candidate) =>
+        candidate.id === written.id ? consultation : candidate,
+      ),
+    });
+    return;
+  }
+  updateDiary({
+    consultations: [...consultations, consultation],
+    nextId: nextId + 1,
+  });
+}
+
+/** Changes what this booking costs. The usual fee of the visit stays. */
+export function saveFee(
+  appointmentId: number,
+  feeInRupees: number | null,
+): ActionResult {
+  const { appointments } = getDiary();
+  const booking = appointments.find(
+    (appointment) => appointment.id === appointmentId,
+  );
+  if (!booking || isLocked(booking)) return { problem: PROBLEMS.locked };
+
+  const { visitTypeId } = booking;
+  const problem = findFeeProblem({ visitTypeId, feeInRupees });
+  if (problem !== null) return { problem };
+
+  updateDiary({
+    appointments: changeFee(appointments, appointmentId, feeInRupees),
+  });
+  return { problem: null };
+}
+
+/**
+ * Deletes what the doctor wrote. If it belonged to a visit, the visit stays.
+ * Returns false when it is locked.
+ */
+export function deleteConsultation(consultationId: number): boolean {
+  const { appointments, consultations } = getDiary();
+  const deleted = consultations.find(
+    (consultation) => consultation.id === consultationId,
+  );
+  if (!deleted || isWrittenEarlier(deleted)) return false;
+  const booking = appointments.find(
+    (appointment) => appointment.id === deleted.appointmentId,
+  );
+  if (booking && isLocked(booking)) return false;
+
   updateDiary({
     consultations: consultations.filter(
       (consultation) => consultation.id !== consultationId,
     ),
   });
+  return true;
 }

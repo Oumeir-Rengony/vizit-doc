@@ -40,36 +40,37 @@ export function VisitActions({
             Finish visit
           </Button>
         ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => changeStatus(appointment.id, "booked")}
-        >
-          Undo
-        </Button>
+        {changes.includes("booked") ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => changeStatus(appointment.id, "booked")}
+          >
+            Undo
+          </Button>
+        ) : null}
       </>
     );
   }
 
-  // On an earlier day nobody is still waiting, so arriving finishes the visit.
-  const canWait = changes.includes("arrived");
-  const statusAfterArriving = canWait ? "arrived" : "completed";
+  // On an earlier day nobody can arrive any more, only have been seen.
+  const canArrive = changes.includes("arrived");
 
   return (
     <>
-      {canWait || canFinish ? (
+      {canArrive ? (
         <Button
           size="sm"
           variant="outline"
-          onClick={() => changeStatus(appointment.id, statusAfterArriving)}
+          onClick={() => changeStatus(appointment.id, "arrived")}
         >
           Mark as arrived
         </Button>
       ) : null}
-      {canWait && canFinish ? (
+      {canFinish ? (
         <Button
           size="sm"
-          variant="ghost"
+          variant={canArrive ? "ghost" : "outline"}
           onClick={() => changeStatus(appointment.id, "completed")}
         >
           Finish visit

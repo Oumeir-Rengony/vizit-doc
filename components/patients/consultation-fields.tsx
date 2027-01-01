@@ -3,7 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getText } from "@/lib/diary/form";
 import type { ConsultationDetails } from "@/lib/diary/types";
 
-const MAX_LENGTH = 2000;
+export const MAX_LENGTH = 2000;
 const NO_DETAILS: ConsultationDetails = {
   issue: "",
   diagnosis: "",
