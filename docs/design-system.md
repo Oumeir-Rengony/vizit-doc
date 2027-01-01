@@ -67,6 +67,7 @@ The base size is 17px. Nothing goes below 14px.
 
 - Buttons and inputs are at least 40px high, so they work on a phone or tablet.
 - One filled button per group, for the most likely next step. The rest are outlined or plain.
+- In the week, the details of a booking ask one question, such as "Did Lucas B. come?", and the buttons are its answers. Edit sits beside the date, because it changes the booking and is not an answer.
 - Lists are rows with a line between them, not cards. A card is for a group of facts, such as the summary of a patient.
 - Forms open in a panel on the right, so the diary stays in place behind them.
 - On a small screen, the main menu sits along the bottom.

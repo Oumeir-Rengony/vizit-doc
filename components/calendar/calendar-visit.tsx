@@ -3,10 +3,10 @@
 import Link from "next/link";
 
 import { AllergyBadge } from "@/components/bookings/allergy-badge";
+import { EditBookingButton } from "@/components/bookings/edit-booking-button";
 import { PhoneLink } from "@/components/bookings/phone-link";
 import { StatusBadge } from "@/components/bookings/status-badge";
-import { VisitActions } from "@/components/bookings/visit-actions";
-import { buttonVariants } from "@/components/ui/button";
+import { VisitQuestion } from "@/components/bookings/visit-question";
 import {
   Popover,
   PopoverContent,
@@ -16,7 +16,11 @@ import {
 } from "@/components/ui/popover";
 import { formatFee } from "@/lib/diary/fee";
 import { describeAllergies } from "@/lib/diary/patients";
-import { getCurrentStatus, type VisitTiming } from "@/lib/diary/status";
+import {
+  canEditBooking,
+  getCurrentStatus,
+  type VisitTiming,
+} from "@/lib/diary/status";
 import {
   formatAge,
   formatLongDay,
@@ -104,13 +108,30 @@ export function CalendarVisit({
         className="max-h-(--available-height) w-96 max-w-[calc(100vw-1rem)] gap-4 overflow-y-auto p-4 text-base"
       >
         <div className="flex flex-col items-start gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-semibold">
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="text-sm font-semibold">
               {formatLongDay(getDay(startsAt))}, {start} to {end}
             </span>
+            {canEditBooking(status, timing) ? (
+              <EditBookingButton
+                appointment={appointment}
+                patientName={patient.name}
+                // Lines the word up with the edge of the card.
+                className="-my-2 -mr-3"
+              />
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <PopoverTitle className="type-heading wrap-anywhere">
+              <Link
+                href={getVisitHref(patient.id, appointment.id)}
+                className="underline underline-offset-4 hover:decoration-2"
+              >
+                {patient.name}
+              </Link>
+            </PopoverTitle>
             <StatusBadge status={status} timing={timing} />
           </div>
-          <PopoverTitle className="type-heading">{patient.name}</PopoverTitle>
           {visitTypeName || age ? (
             <PopoverDescription>
               {visitTypeName}
@@ -160,19 +181,13 @@ export function CalendarVisit({
           <p className="text-muted-foreground">No consultation written yet.</p>
         ) : null}
 
-        <div className="flex flex-wrap gap-2 border-t pt-4">
-          <VisitActions
+        <div className="border-t pt-4">
+          <VisitQuestion
             appointment={appointment}
             patientName={patient.name}
             status={status}
             timing={timing}
           />
-          <Link
-            href={getVisitHref(patient.id, appointment.id)}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            Open patient record
-          </Link>
         </div>
       </PopoverContent>
     </Popover>
