@@ -151,17 +151,25 @@ const SESSIONS: DemoSession[] = [
 ];
 const TRAVEL_MS = 30 * MINUTE_MS;
 
-const VISIT_TYPES: (VisitType & { name: VisitName })[] = [
-  { id: 1, name: "Consultation", minutes: 20, feeInRupees: 700, isActive: true },
-  { id: 2, name: "Follow-up", minutes: 15, feeInRupees: 500, isActive: true },
+type DemoVisitType = VisitType & { name: VisitName };
+
+const VISIT_TYPES: DemoVisitType[] = [
+  { id: 1, name: "Consultation", feeInRupees: 700, isActive: true },
+  { id: 2, name: "Follow-up", feeInRupees: 500, isActive: true },
   {
     id: 3,
     name: "Child consultation",
-    minutes: 20,
     feeInRupees: 700,
     isActive: true,
   },
 ];
+
+// Only for the demo bookings. In the app, every booking has its own times.
+const DEMO_MINUTES: Record<VisitName, number> = {
+  Consultation: 20,
+  "Follow-up": 15,
+  "Child consultation": 20,
+};
 
 const ADULTS: DemoPatient[] = [
   {
@@ -249,14 +257,14 @@ export function createDemoDiary(now: number): Diary {
       Appointment,
       "patientId" | "clinicId" | "startsAt" | "status" | "source"
     >,
-    visitType: VisitType,
+    visitType: DemoVisitType,
     details: ConsultationDetails | null,
   ) {
     const appointment: Appointment = {
       ...visit,
       id: takeId(),
       visitTypeId: visitType.id,
-      endsAt: visit.startsAt + visitType.minutes * MINUTE_MS,
+      endsAt: visit.startsAt + DEMO_MINUTES[visitType.name] * MINUTE_MS,
     };
     appointments.push(appointment);
 
@@ -333,7 +341,7 @@ export function createDemoDiary(now: number): Diary {
         const arrivesAt = toTime(day, stop.from);
         return startsAt < arrivesAt && startsAt >= arrivesAt - TRAVEL_MS;
       });
-      const endsAt = startsAt + visitType.minutes * MINUTE_MS;
+      const endsAt = startsAt + DEMO_MINUTES[visitType.name] * MINUTE_MS;
       const isInBreak = session.breaks.some(
         (pause) =>
           startsAt < toTime(day, pause.end) &&
@@ -376,7 +384,7 @@ export function createDemoDiary(now: number): Diary {
         );
       }
 
-      const quarterHours = Math.ceil(visitType.minutes / 15);
+      const quarterHours = Math.ceil(DEMO_MINUTES[visitType.name] / 15);
       startsAt += quarterHours * 15 * MINUTE_MS;
     }
   }
@@ -446,7 +454,7 @@ function createPatientRecord(demoPatient: DemoPatient, index: number): Patient {
   };
 }
 
-function findVisitType(name: VisitName): VisitType {
+function findVisitType(name: VisitName): DemoVisitType {
   const visitType = VISIT_TYPES.find((candidate) => candidate.name === name);
   if (!visitType) throw new Error(`Unknown visit type: "${name}".`);
   return visitType;

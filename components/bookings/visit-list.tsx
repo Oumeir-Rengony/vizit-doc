@@ -34,7 +34,7 @@ export function VisitList({
             key={appointment.id}
             appointment={appointment}
             patient={visit.patient}
-            visitTypeName={visit.visitType.name}
+            visitTypeName={visit.visitType ? visit.visitType.name : null}
             clinicName={showsLocations ? clinic.name : null}
             hasConsultation={visit.consultation !== null}
             timing={getVisitTiming(appointment.startsAt, now)}

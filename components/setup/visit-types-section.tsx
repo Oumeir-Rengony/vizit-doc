@@ -52,7 +52,6 @@ function VisitTypeForm({ visitType }: VisitTypeFormProps) {
     const visitTypeId = visitType ? visitType.id : null;
     const result = saveVisitType(visitTypeId, {
       name,
-      minutes: getInteger(form, "minutes"),
       feeInRupees: getInteger(form, "fee"),
     });
 
@@ -69,8 +68,8 @@ function VisitTypeForm({ visitType }: VisitTypeFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_7rem_11rem]">
-        <Field className="col-span-2 sm:col-span-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_11rem]">
+        <Field>
           <FieldLabel htmlFor={`${idPrefix}-name`}>
             {visitType ? "Visit" : "New visit"}
           </FieldLabel>
@@ -80,19 +79,6 @@ function VisitTypeForm({ visitType }: VisitTypeFormProps) {
             required
             maxLength={60}
             defaultValue={visitType?.name}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor={`${idPrefix}-minutes`}>Minutes</FieldLabel>
-          <Input
-            id={`${idPrefix}-minutes`}
-            name="minutes"
-            type="number"
-            min={5}
-            max={240}
-            step={5}
-            required
-            defaultValue={visitType?.minutes ?? 30}
           />
         </Field>
         <Field>

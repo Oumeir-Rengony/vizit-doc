@@ -2,13 +2,18 @@
 
 import { Button } from "@/components/ui/button";
 import { changeStatus } from "@/lib/diary/bookings";
-import { getAllowedChanges, type VisitTiming } from "@/lib/diary/status";
-import type { AppointmentStatus } from "@/lib/diary/types";
+import {
+  canEditBooking,
+  getAllowedChanges,
+  type VisitTiming,
+} from "@/lib/diary/status";
+import type { Appointment, AppointmentStatus } from "@/lib/diary/types";
 
 import { CancelBooking } from "./cancel-booking";
+import { EditBookingSheet } from "./edit-booking-sheet";
 
 type VisitActionsProps = {
-  appointmentId: number;
+  appointment: Appointment;
   patientName: string;
   status: AppointmentStatus;
   timing: VisitTiming;
@@ -16,7 +21,7 @@ type VisitActionsProps = {
 
 /** The buttons that move a booking along. */
 export function VisitActions({
-  appointmentId,
+  appointment,
   patientName,
   status,
   timing,
@@ -30,7 +35,7 @@ export function VisitActions({
         {canFinish ? (
           <Button
             size="sm"
-            onClick={() => changeStatus(appointmentId, "completed")}
+            onClick={() => changeStatus(appointment.id, "completed")}
           >
             Finish visit
           </Button>
@@ -38,7 +43,7 @@ export function VisitActions({
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => changeStatus(appointmentId, "booked")}
+          onClick={() => changeStatus(appointment.id, "booked")}
         >
           Undo
         </Button>
@@ -56,7 +61,7 @@ export function VisitActions({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => changeStatus(appointmentId, statusAfterArriving)}
+          onClick={() => changeStatus(appointment.id, statusAfterArriving)}
         >
           Mark as arrived
         </Button>
@@ -65,7 +70,7 @@ export function VisitActions({
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => changeStatus(appointmentId, "completed")}
+          onClick={() => changeStatus(appointment.id, "completed")}
         >
           Finish visit
         </Button>
@@ -74,14 +79,17 @@ export function VisitActions({
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => changeStatus(appointmentId, "no_show")}
+          onClick={() => changeStatus(appointment.id, "no_show")}
         >
           Mark as no-show
         </Button>
       ) : null}
+      {canEditBooking(status, timing) ? (
+        <EditBookingSheet appointment={appointment} patientName={patientName} />
+      ) : null}
       {changes.includes("cancelled") ? (
         <CancelBooking
-          appointmentId={appointmentId}
+          appointmentId={appointment.id}
           patientName={patientName}
         />
       ) : null}

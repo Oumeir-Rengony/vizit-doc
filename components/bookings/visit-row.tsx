@@ -18,7 +18,8 @@ const SOURCE_LABELS = { phone: "Phone", walk_in: "Walk-in" };
 type VisitRowProps = {
   appointment: Appointment;
   patient: Patient;
-  visitTypeName: string;
+  /** Null when the booking has none. */
+  visitTypeName: string | null;
   /** Null when there is only one location. */
   clinicName: string | null;
   hasConsultation: boolean;
@@ -52,6 +53,9 @@ export function VisitRow({
         )}
       >
         {getTimeOfDay(appointment.startsAt)}
+        <span className="block text-sm font-normal whitespace-nowrap">
+          to {getTimeOfDay(appointment.endsAt)}
+        </span>
       </time>
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -76,7 +80,8 @@ export function VisitRow({
             isWaiting ? "text-waiting-foreground" : "text-muted-foreground",
           )}
         >
-          {visitTypeName}. {SOURCE_LABELS[appointment.source]}.{" "}
+          {visitTypeName ? `${visitTypeName}. ` : null}
+          {SOURCE_LABELS[appointment.source]}.{" "}
           <PhoneLink phone={patient.phone} />
         </p>
       </div>
@@ -90,7 +95,7 @@ export function VisitRow({
           </Link>
         ) : null}
         <VisitActions
-          appointmentId={appointment.id}
+          appointment={appointment}
           patientName={patient.name}
           status={status}
           timing={timing}

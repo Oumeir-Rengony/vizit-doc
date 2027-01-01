@@ -26,6 +26,14 @@ export function getCurrentStatus(
   return status;
 }
 
+/** A booking can be moved until the patient arrives or the day is over. */
+export function canEditBooking(
+  status: AppointmentStatus,
+  timing: VisitTiming,
+): boolean {
+  return status === "booked" && timing !== "earlier_day";
+}
+
 /** What a booking can change to. The buttons and the actions both use this. */
 export function getAllowedChanges(
   status: AppointmentStatus,

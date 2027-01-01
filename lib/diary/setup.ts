@@ -43,7 +43,7 @@ const PROBLEMS = {
     "Each break must end after it starts, and be inside the working hours.",
   breakOverlap: "Two of those breaks overlap.",
   hours: "Those hours overlap hours you already have.",
-  visit: "Give the visit a name, a length from 5 to 240 minutes and a fee.",
+  visit: "Give the visit a name and a fee.",
   profile: "Fill in your name, specialty and registration number.",
 };
 
@@ -221,19 +221,17 @@ export function removeHours(hoursId: number) {
 
 type VisitTypeDetails = {
   name: string;
-  minutes: number | null;
   feeInRupees: number | null;
 };
 
 /** Adds a visit type, or changes the one with the given ID. */
 export function saveVisitType(
   visitTypeId: number | null,
-  { name, minutes, feeInRupees }: VisitTypeDetails,
+  { name, feeInRupees }: VisitTypeDetails,
 ): ActionResult {
-  const isLengthValid = minutes !== null && minutes >= 5 && minutes <= 240;
   const isFeeValid =
     feeInRupees !== null && feeInRupees >= 0 && feeInRupees <= 1_000_000;
-  if (!name || !isLengthValid || !isFeeValid) {
+  if (!name || !isFeeValid) {
     return { problem: PROBLEMS.visit };
   }
 
@@ -242,7 +240,6 @@ export function saveVisitType(
     const visitType = {
       id: nextId,
       name,
-      minutes,
       feeInRupees,
       isActive: true,
     };
@@ -253,7 +250,7 @@ export function saveVisitType(
   updateDiary({
     visitTypes: visitTypes.map((visitType) =>
       visitType.id === visitTypeId
-        ? { ...visitType, name, minutes, feeInRupees }
+        ? { ...visitType, name, feeInRupees }
         : visitType,
     ),
   });

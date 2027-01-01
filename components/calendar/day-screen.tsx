@@ -110,9 +110,11 @@ export function DayScreen() {
         <Empty className="bg-card">
           <EmptyHeader>
             <EmptyTitle>No bookings on this day</EmptyTitle>
-            <EmptyDescription>
-              Add a booking and it will show up here.
-            </EmptyDescription>
+            {day >= today ? (
+              <EmptyDescription>
+                Add a booking and it will show up here.
+              </EmptyDescription>
+            ) : null}
           </EmptyHeader>
         </Empty>
       ) : (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
@@ -21,31 +21,39 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { addBooking } from "@/lib/diary/bookings";
+import { toast } from "@/components/ui/toast";
+import { type BookingDetails, unblockTime } from "@/lib/diary/bookings";
 import { useNow } from "@/lib/diary/clock";
-import { getInteger, getText } from "@/lib/diary/form";
 import {
   getSessions,
-  describeBreaks,
   findNearestSession,
+  getBreaksDuring,
+  getTimeOffDuring,
   type Session,
 } from "@/lib/diary/schedule";
 import { useDiary } from "@/lib/diary/store";
 import {
+  addMinutes,
   getDay,
   getTimeOfDay,
   HOUR_MS,
   isDay,
   isTimeOfDay,
   MINUTE_MS,
+  toMinutes,
   toTime,
 } from "@/lib/diary/time";
-import type { BookingSource } from "@/lib/diary/types";
+import type {
+  ActionResult,
+  Appointment,
+  BookingSource,
+} from "@/lib/diary/types";
 import { getVisits, type Visit } from "@/lib/diary/visits";
 
-import { PatientPicker } from "./patient-picker";
+import { UnavailableTime } from "./unavailable-time";
 
 const FIVE_MINUTES_MS = 5 * MINUTE_MS;
+const USUAL_LENGTH_IN_MINUTES = 20;
 // With a longer gap than this, nobody needs a reminder to travel.
 const LONGEST_TRAVEL_GAP_MS = 2 * HOUR_MS;
 
@@ -53,61 +61,93 @@ type BookingFormProps = {
   day: string;
   /** The location to start with. Null to suggest one. */
   clinicId: number | null;
-  /** Called with the day of the new booking. */
-  onAdded: (day: string) => void;
+  /** The booking to edit. Null to add one. */
+  booking: Appointment | null;
+  submitLabel: string;
+  onSave: (form: FormData, details: BookingDetails) => ActionResult;
+  /** Who the booking is for. */
+  children: ReactNode;
 };
 
 export function BookingForm({
   day: firstDay,
   clinicId: firstClinicId,
-  onAdded,
+  booking,
+  submitLabel,
+  onSave,
+  children,
 }: BookingFormProps) {
   const diary = useDiary();
   const now = useNow();
-  const [day, setDay] = useState(firstDay);
-  const [timeOfDay, setTimeOfDay] = useState(() =>
-    suggestTime(getSessions(diary, firstDay), firstDay, now),
+  const today = getDay(now);
+  // The calendar can be open on a past date, which cannot be booked any more.
+  const [day, setDay] = useState(firstDay < today ? today : firstDay);
+  const [start, setStart] = useState(() =>
+    booking
+      ? getTimeOfDay(booking.startsAt)
+      : suggestTime(getSessions(diary, day), day, now),
+  );
+  const [end, setEnd] = useState(() =>
+    booking
+      ? getTimeOfDay(booking.endsAt)
+      : addMinutes(start, USUAL_LENGTH_IN_MINUTES),
   );
   // Null until the doctor picks one, so that it follows the date and time.
   const [pickedClinicId, setPickedClinicId] = useState(firstClinicId);
-  const [source, setSource] = useState<BookingSource>("phone");
-  const [pickedVisitTypeId, setPickedVisitTypeId] = useState<number | null>(
-    null,
+  const [source, setSource] = useState<BookingSource>(
+    booking ? booking.source : "phone",
   );
+  // A removed visit stays in the list while this booking still uses it.
+  const visitTypeOptions = diary.visitTypes.filter(
+    (visitType) =>
+      visitType.isActive ||
+      (booking !== null && visitType.id === booking.visitTypeId),
+  );
+  const [visitTypeId, setVisitTypeId] = useState(() => {
+    if (booking) return booking.visitTypeId;
+    return visitTypeOptions.length > 0 ? visitTypeOptions[0].id : null;
+  });
   const [problem, setProblem] = useState<string | null>(null);
 
-  const activeVisitTypes = diary.visitTypes.filter(
-    (visitType) => visitType.isActive,
+  // A removed location stays in the list while this booking still uses it.
+  const clinicOptions = diary.clinics.filter(
+    (clinic) =>
+      clinic.isActive || (booking !== null && clinic.id === booking.clinicId),
   );
-  const activeClinics = diary.clinics.filter((clinic) => clinic.isActive);
-  const isSetUp = activeVisitTypes.length > 0 && activeClinics.length > 0;
-  if (!isSetUp) {
+  if (clinicOptions.length === 0) {
     return (
       <Alert>
-        <AlertTitle>Bookings need a location and a visit</AlertTitle>
+        <AlertTitle>Bookings need a location</AlertTitle>
         <AlertDescription>
-          Add them in <Link href="/setup">Setup</Link> first.
+          Add one in <Link href="/setup">Setup</Link> first.
         </AlertDescription>
       </Alert>
     );
   }
 
-  const visitType =
-    activeVisitTypes.find((candidate) => candidate.id === pickedVisitTypeId) ??
-    activeVisitTypes[0];
-
-  // The date and time are empty while the doctor is still typing them.
-  const hasTime = isDay(day) && isTimeOfDay(timeOfDay);
-  const startsAt = hasTime ? toTime(day, timeOfDay) : now;
-  const endsAt = startsAt + visitType.minutes * MINUTE_MS;
+  // The date and times are empty while the doctor is still typing them.
+  const hasTime = isDay(day) && isTimeOfDay(start);
+  const startsAt = hasTime ? toTime(day, start) : now;
+  const hasEnd = hasTime && isTimeOfDay(end) && end > start;
+  const endsAt = hasEnd ? toTime(day, end) : startsAt;
   const sessions = hasTime ? getSessions(diary, day) : [];
-  const breaksDuringVisit = sessions
-    .flatMap((session) => session.breaks)
-    .filter(
-      (pause) =>
-        startsAt < toTime(day, pause.end) && endsAt > toTime(day, pause.start),
-    );
-  const visitsThatDay = hasTime ? getVisits(diary, day, 1) : [];
+  // A booking can keep the time it has, even if a break was added there later.
+  const isTimeUnchanged =
+    booking !== null &&
+    booking.startsAt === startsAt &&
+    booking.endsAt === endsAt;
+  const needsFreeTime = hasTime && !isTimeUnchanged;
+  const breaksDuringVisit = needsFreeTime
+    ? getBreaksDuring(sessions, day, startsAt, endsAt)
+    : [];
+  const timeOffDuringVisit = needsFreeTime
+    ? getTimeOffDuring(diary.timeOff, startsAt, endsAt)
+    : [];
+  const visitsThatDay = hasTime
+    ? getVisits(diary, day, 1).filter(
+        (visit) => booking === null || visit.appointment.id !== booking.id,
+      )
+    : [];
   const previousVisit = visitsThatDay.findLast(
     (visit) => visit.appointment.startsAt <= startsAt,
   );
@@ -116,13 +156,13 @@ export function BookingForm({
   );
 
   // A consultation in the morning says nothing about where the evening starts.
-  const session = findNearestSession(sessions, timeOfDay);
+  const session = findNearestSession(sessions, start);
   const stretchStartsAt = session ? toTime(day, session.start) : 0;
   const followsPreviousVisit =
     previousVisit !== undefined &&
     previousVisit.clinic.isActive &&
     previousVisit.appointment.startsAt >= stretchStartsAt;
-  const usualClinic = session ? session.clinic : activeClinics[0];
+  const usualClinic = session ? session.clinic : clinicOptions[0];
   const suggestedClinic = followsPreviousVisit
     ? previousVisit.clinic
     : usualClinic;
@@ -131,21 +171,45 @@ export function BookingForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const result = addBooking({
-      knownPatientId: getInteger(form, "patient"),
-      name: getText(form, "name", 80),
-      phone: getText(form, "phone"),
+    const result = onSave(form, {
       source,
-      visitTypeId: visitType.id,
+      visitTypeId,
       clinicId,
       day,
-      timeOfDay,
+      start,
+      end,
     });
-
     setProblem(result.problem);
-    if (result.problem === null) {
-      onAdded(day);
+  }
+
+  // An old problem would contradict what the form now says about the time.
+  function handleDayChange(newDay: string) {
+    setDay(newDay);
+    setProblem(null);
+  }
+
+  function handleStartChange(newStart: string) {
+    setStart(newStart);
+    setProblem(null);
+
+    // Moving the start moves the whole booking, so its length stays the same.
+    if (isTimeOfDay(newStart)) {
+      const length = hasEnd
+        ? toMinutes(end) - toMinutes(start)
+        : USUAL_LENGTH_IN_MINUTES;
+      setEnd(addMinutes(newStart, length));
     }
+  }
+
+  function handleEndChange(newEnd: string) {
+    setEnd(newEnd);
+    setProblem(null);
+  }
+
+  function handleUnblock(timeOffId: number) {
+    unblockTime(timeOffId);
+    setProblem(null);
+    toast.add({ title: "Blocked time removed", type: "success" });
   }
 
   function handleSourceChange(pressedValues: string[]) {
@@ -159,7 +223,7 @@ export function BookingForm({
   return (
     <form onSubmit={handleSubmit}>
       <FieldGroup>
-        <PatientPicker />
+        {children}
         <FieldSet className="gap-2">
           <FieldLegend id="booking-source" variant="label">
             How they booked
@@ -180,57 +244,73 @@ export function BookingForm({
             </ToggleGroupItem>
           </ToggleGroup>
         </FieldSet>
+        {visitTypeOptions.length > 0 ? (
+          <Field>
+            <FieldLabel htmlFor="booking-visit">Visit</FieldLabel>
+            <NativeSelect
+              id="booking-visit"
+              className="w-full"
+              required
+              value={visitTypeId ?? ""}
+              onChange={(event) => setVisitTypeId(Number(event.target.value))}
+            >
+              {visitTypeId === null ? (
+                <NativeSelectOption value="" disabled>
+                  Choose a visit
+                </NativeSelectOption>
+              ) : null}
+              {visitTypeOptions.map((visitType) => (
+                <NativeSelectOption key={visitType.id} value={visitType.id}>
+                  {visitType.name}, Rs {visitType.feeInRupees}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        ) : null}
         <Field>
-          <FieldLabel htmlFor="booking-visit">Visit</FieldLabel>
-          <NativeSelect
-            id="booking-visit"
-            className="w-full"
-            value={visitType.id}
-            onChange={(event) =>
-              setPickedVisitTypeId(Number(event.target.value))
-            }
-          >
-            {activeVisitTypes.map((visitType) => (
-              <NativeSelectOption key={visitType.id} value={visitType.id}>
-                {visitType.name}, {visitType.minutes} min
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <FieldLabel htmlFor="booking-day">Date</FieldLabel>
+          <Input
+            id="booking-day"
+            name="day"
+            type="date"
+            min={today}
+            required
+            value={day}
+            onChange={(event) => handleDayChange(event.target.value)}
+          />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field>
-            <FieldLabel htmlFor="booking-day">Date</FieldLabel>
+            <FieldLabel htmlFor="booking-start">Start time</FieldLabel>
             <Input
-              id="booking-day"
-              name="day"
-              type="date"
-              required
-              value={day}
-              onChange={(event) => setDay(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="booking-time">Time</FieldLabel>
-            <Input
-              id="booking-time"
-              name="time"
+              id="booking-start"
+              name="start"
               type="time"
               step={300}
               required
-              value={timeOfDay}
-              onChange={(event) => setTimeOfDay(event.target.value)}
+              value={start}
+              onChange={(event) => handleStartChange(event.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="booking-end">End time</FieldLabel>
+            <Input
+              id="booking-end"
+              name="end"
+              type="time"
+              step={300}
+              required
+              value={end}
+              onChange={(event) => handleEndChange(event.target.value)}
             />
           </Field>
         </div>
-        {breaksDuringVisit.length > 0 ? (
-          <p role="status" className="rounded-lg bg-accent px-3 py-2 text-sm">
-            <span className="block font-semibold">
-              This is during your break
-            </span>
-            {describeBreaks(breaksDuringVisit)}. You can still add the booking.
-          </p>
-        ) : null}
-        {activeClinics.length > 1 ? (
+        <UnavailableTime
+          breaks={breaksDuringVisit}
+          timeOff={timeOffDuringVisit}
+          onUnblock={handleUnblock}
+        />
+        {clinicOptions.length > 1 ? (
           <Field>
             <FieldLabel htmlFor="booking-clinic">Location</FieldLabel>
             <NativeSelect
@@ -242,7 +322,7 @@ export function BookingForm({
                 setPickedClinicId(Number(event.target.value))
               }
             >
-              {activeClinics.map((clinic) => (
+              {clinicOptions.map((clinic) => (
                 <NativeSelectOption key={clinic.id} value={clinic.id}>
                   {clinic.name}
                 </NativeSelectOption>
@@ -267,7 +347,7 @@ export function BookingForm({
         <FormProblem problem={problem} />
         <DemoNotice />
         <Button type="submit" size="lg">
-          Add booking
+          {submitLabel}
         </Button>
       </FieldGroup>
     </form>

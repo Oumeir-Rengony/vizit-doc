@@ -58,6 +58,14 @@ export function toMinutes(timeOfDay: string): number {
   return hours * 60 + minutes;
 }
 
+/** Such as "08:50", for 20 minutes after "08:30". Continues after midnight. */
+export function addMinutes(timeOfDay: string, minutes: number): string {
+  const totalMinutes = (toMinutes(timeOfDay) + minutes) % (24 * 60);
+  const hour = Math.floor(totalMinutes / 60);
+  const minute = totalMinutes % 60;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 export function formatDay(
   day: string,
   options: Intl.DateTimeFormatOptions,

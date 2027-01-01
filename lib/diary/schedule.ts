@@ -1,5 +1,5 @@
-import { getWeekday } from "./time";
-import type { Break, Clinic, Diary } from "./types";
+import { getWeekday, toTime } from "./time";
+import type { Break, Clinic, Diary, TimeOff } from "./types";
 
 // When the doctor works. Each booking has its own location, so the one here is
 // only a suggestion for new bookings.
@@ -47,6 +47,31 @@ export function describeSessions(sessions: Session[]): string {
   const times = sessions.map(({ start, end }) => `${start} to ${end}`);
   const clinicNames = new Set(sessions.map((session) => session.clinic.name));
   return `${times.join(", then ")}, usually at ${[...clinicNames].join(" and ")}`;
+}
+
+/** The breaks on a date that overlap the time between two points. */
+export function getBreaksDuring(
+  sessions: Session[],
+  day: string,
+  startsAt: number,
+  endsAt: number,
+): Break[] {
+  const breaks = sessions.flatMap((session) => session.breaks);
+  return breaks.filter(
+    (pause) =>
+      startsAt < toTime(day, pause.end) && endsAt > toTime(day, pause.start),
+  );
+}
+
+/** The blocked time that overlaps the time between two points. */
+export function getTimeOffDuring(
+  timeOff: TimeOff[],
+  startsAt: number,
+  endsAt: number,
+): TimeOff[] {
+  return timeOff.filter(
+    (block) => block.startsAt < endsAt && block.endsAt > startsAt,
+  );
 }
 
 /** Such as "Lunch 12:30 to 13:30". Empty when there are no breaks. */

@@ -12,7 +12,8 @@ import type {
 export type Visit = {
   appointment: Appointment;
   patient: Patient;
-  visitType: VisitType;
+  /** Null when the booking has none. */
+  visitType: VisitType | null;
   clinic: Clinic;
   consultation: Consultation | null;
 };
@@ -55,13 +56,16 @@ function toVisits(diary: Diary, appointments: Appointment[]): Visit[] {
   const visits: Visit[] = [];
   for (const appointment of appointments) {
     const patient = patientsById.get(appointment.patientId);
-    const visitType = diary.visitTypes.find(
-      (candidate) => candidate.id === appointment.visitTypeId,
-    );
+    const visitType =
+      diary.visitTypes.find(
+        (candidate) => candidate.id === appointment.visitTypeId,
+      ) ?? null;
     const clinic = diary.clinics.find(
       (candidate) => candidate.id === appointment.clinicId,
     );
-    if (!patient || !visitType || !clinic) {
+    const isVisitTypeMissing =
+      appointment.visitTypeId !== null && visitType === null;
+    if (!patient || !clinic || isVisitTypeMissing) {
       throw new Error(`Booking ${appointment.id} points to a missing record.`);
     }
 

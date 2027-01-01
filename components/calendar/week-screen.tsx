@@ -1,12 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { AddBookingSheet } from "@/components/bookings/add-booking-sheet";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { unblockTime } from "@/lib/diary/bookings";
 import { useNow } from "@/lib/diary/clock";
 import { getSessions } from "@/lib/diary/schedule";
 import { useDiary } from "@/lib/diary/store";
@@ -21,9 +17,10 @@ import {
   isDay,
 } from "@/lib/diary/time";
 import type { TimeOff } from "@/lib/diary/types";
-import { getVisits, type Visit } from "@/lib/diary/visits";
-import { getDayHref, getWeekHref } from "@/lib/hrefs";
+import { getVisits } from "@/lib/diary/visits";
+import { getWeekHref } from "@/lib/hrefs";
 
+import { BlockedTimeActions } from "./blocked-time-actions";
 import { BlockTimeSheet } from "./block-time-sheet";
 import { DateNav } from "./date-nav";
 import { findSelectedClinic, LocationFilter } from "./location-filter";
@@ -52,11 +49,13 @@ export function WeekScreen() {
   );
 
   const visits = getVisits(diary, monday, 7);
-  const timeOff = diary.timeOff.filter((block) => {
-    const blockedDay = getDay(block.startsAt);
-    return blockedDay >= monday && blockedDay <= sunday;
-  });
-  const clashes = visits.filter((visit) => isInBlockedTime(visit, timeOff));
+  const timeOff = diary.timeOff
+    .filter((block) => {
+      const blockedDay = getDay(block.startsAt);
+      return blockedDay >= monday && blockedDay <= sunday;
+    })
+    .toSorted((first, second) => first.startsAt - second.startsAt);
+
   function getHref(otherDay: string): string {
     return getWeekHref(otherDay, selectedClinicId);
   }
@@ -84,7 +83,6 @@ export function WeekScreen() {
         />
       </div>
 
-      {clashes.length > 0 ? <ClashWarning clashes={clashes} /> : null}
       <WeekGrid
         monday={monday}
         visits={visits}
@@ -102,7 +100,7 @@ export function WeekScreen() {
           </h2>
           <ul>
             {timeOff.map((block) => (
-              <BlockedTimeRow key={block.id} block={block} />
+              <BlockedTimeRow key={block.id} block={block} today={today} />
             ))}
           </ul>
         </section>
@@ -111,36 +109,9 @@ export function WeekScreen() {
   );
 }
 
-/** Whether a patient is still expected during time that is now blocked. */
-function isInBlockedTime(visit: Visit, timeOff: TimeOff[]): boolean {
-  const { status, startsAt, endsAt } = visit.appointment;
-  if (status !== "booked" && status !== "arrived") return false;
+type BlockedTimeRowProps = { block: TimeOff; today: string };
 
-  return timeOff.some(
-    (block) => block.startsAt < endsAt && block.endsAt > startsAt,
-  );
-}
-
-function ClashWarning({ clashes }: { clashes: Visit[] }) {
-  const bookings =
-    clashes.length === 1 ? "1 booking is" : `${clashes.length} bookings are`;
-  const firstDay = getDay(clashes[0].appointment.startsAt);
-
-  return (
-    <Alert variant="warning">
-      <AlertTitle>{bookings} inside time you blocked</AlertTitle>
-      <AlertDescription>
-        Blocking time does not cancel bookings.{" "}
-        <Link href={getDayHref(firstDay, null)}>
-          Open {formatLongDay(firstDay)}
-        </Link>{" "}
-        to cancel or keep them.
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-function BlockedTimeRow({ block }: { block: TimeOff }) {
+function BlockedTimeRow({ block, today }: BlockedTimeRowProps) {
   return (
     <li className="flex items-center justify-between gap-4 border-t py-2">
       <span>
@@ -150,9 +121,7 @@ function BlockedTimeRow({ block }: { block: TimeOff }) {
         , {getTimeOfDay(block.startsAt)} to {getTimeOfDay(block.endsAt)}
         {block.reason ? `. ${block.reason}` : null}
       </span>
-      <Button size="sm" variant="ghost" onClick={() => unblockTime(block.id)}>
-        Unblock
-      </Button>
+      <BlockedTimeActions block={block} today={today} />
     </li>
   );
 }

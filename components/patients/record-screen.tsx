@@ -92,9 +92,10 @@ export function RecordScreen() {
               <li key={appointment.id}>
                 <span className="block font-semibold">
                   {formatLongDay(getDay(appointment.startsAt))},{" "}
-                  {getTimeOfDay(appointment.startsAt)}
+                  {getTimeOfDay(appointment.startsAt)} to{" "}
+                  {getTimeOfDay(appointment.endsAt)}
                 </span>
-                {visitType.name}
+                {visitType ? visitType.name : "Consultation"}
                 {showsLocations ? ` at ${clinic.name}` : null}
               </li>
             ))}

@@ -8,6 +8,7 @@ import type { Visit } from "@/lib/diary/visits";
 import { getDayHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
 
+import { CalendarBlockedTime } from "./calendar-blocked-time";
 import {
   CALENDAR_HEIGHT,
   FIRST_HOUR,
@@ -213,13 +214,11 @@ function DayColumn({
         <SessionBreaks key={session.id} breaks={session.breaks} />
       ))}
       {timeOff.map((block) => (
-        <p
+        <CalendarBlockedTime
           key={block.id}
-          className="blocked-stripes absolute inset-x-0 overflow-hidden px-2 text-xs"
-          style={getPositionOfTimes(block.startsAt, block.endsAt)}
-        >
-          {block.reason || "Blocked"}
-        </p>
+          block={block}
+          today={getDay(now)}
+        />
       ))}
       {day === getDay(now) ? <NowLine now={now} /> : null}
       {visits.map((visit) =>
@@ -228,7 +227,7 @@ function DayColumn({
             key={visit.appointment.id}
             appointment={visit.appointment}
             patient={visit.patient}
-            visitTypeName={visit.visitType.name}
+            visitTypeName={visit.visitType ? visit.visitType.name : null}
             clinic={visit.clinic}
             showsLocation={showsLocations}
             consultation={visit.consultation}

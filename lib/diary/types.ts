@@ -21,7 +21,7 @@ export type Clinic = {
   isActive: boolean;
 };
 
-/** A pause within working hours, such as lunch. Bookings are still allowed. */
+/** A pause within working hours, such as lunch. It cannot be booked. */
 export type Break = {
   start: string;
   end: string;
@@ -45,7 +45,6 @@ export type WorkingHours = {
 export type VisitType = {
   id: number;
   name: string;
-  minutes: number;
   feeInRupees: number;
   /** False once removed. Old bookings still need its name. */
   isActive: boolean;
@@ -76,7 +75,8 @@ export type Patient = {
 export type Appointment = {
   id: number;
   clinicId: number;
-  visitTypeId: number;
+  /** Null when Setup had no visits to choose from. */
+  visitTypeId: number | null;
   patientId: number;
   startsAt: number;
   endsAt: number;

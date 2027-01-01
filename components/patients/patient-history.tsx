@@ -45,7 +45,7 @@ export function PatientHistory({
   for (const { appointment, visitType, clinic, consultation } of visits) {
     entries.push({
       key: `visit-${appointment.id}`,
-      title: visitType.name,
+      title: visitType ? visitType.name : "Consultation",
       clinicName: showsLocations ? clinic.name : null,
       seenAt: appointment.startsAt,
       timing: getVisitTiming(appointment.startsAt, now),

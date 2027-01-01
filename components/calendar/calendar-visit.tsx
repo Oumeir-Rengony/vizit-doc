@@ -32,7 +32,6 @@ import { getVisitHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
 
 import { getPositionOfTimes } from "./calendar-scale";
-import { VisitLocation } from "./visit-location";
 
 const STATUS_CLASSES = {
   booked: "bg-primary text-primary-foreground",
@@ -45,7 +44,8 @@ const STATUS_CLASSES = {
 type CalendarVisitProps = {
   appointment: Appointment;
   patient: Patient;
-  visitTypeName: string;
+  /** Null when the booking has none. */
+  visitTypeName: string | null;
   clinic: Clinic;
   /** False when there is only one location. */
   showsLocation: boolean;
@@ -70,10 +70,8 @@ export function CalendarVisit({
   const start = getTimeOfDay(startsAt);
   const end = getTimeOfDay(endsAt);
   const age = patient.dateOfBirth
-    ? `, ${formatAge(patient.dateOfBirth, today).toLowerCase()}`
-    : "";
-  const isStillToCome = timing === "later_today" || timing === "later_day";
-  const canChangeLocation = status === "booked" && isStillToCome;
+    ? formatAge(patient.dateOfBirth, today)
+    : null;
   const isUnwritten = status === "completed" && consultation === null;
 
   return (
@@ -112,10 +110,12 @@ export function CalendarVisit({
             <StatusBadge status={status} timing={timing} />
           </div>
           <PopoverTitle className="type-heading">{patient.name}</PopoverTitle>
-          <PopoverDescription>
-            {visitTypeName}
-            {age}
-          </PopoverDescription>
+          {visitTypeName || age ? (
+            <PopoverDescription>
+              {visitTypeName}
+              {visitTypeName && age ? `, ${age.toLowerCase()}` : age}
+            </PopoverDescription>
+          ) : null}
           <AllergyBadge allergies={patient.allergies} />
         </div>
 
@@ -136,14 +136,8 @@ export function CalendarVisit({
               </dd>
             </>
           ) : null}
-          <dt className={cn(canChangeLocation && "self-center")}>Location</dt>
-          <dd>
-            <VisitLocation
-              appointmentId={appointment.id}
-              clinic={clinic}
-              canChange={canChangeLocation}
-            />
-          </dd>
+          <dt>Location</dt>
+          <dd>{clinic.name}</dd>
           {consultation ? (
             <>
               <dt>Issue</dt>
@@ -161,7 +155,7 @@ export function CalendarVisit({
 
         <div className="flex flex-wrap gap-2 border-t pt-4">
           <VisitActions
-            appointmentId={appointment.id}
+            appointment={appointment}
             patientName={patient.name}
             status={status}
             timing={timing}
