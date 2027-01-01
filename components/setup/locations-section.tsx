@@ -21,18 +21,18 @@ import {
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { getText } from "@/lib/diary/form";
-import { AREAS, saveClinic } from "@/lib/diary/setup";
-import type { Clinic } from "@/lib/diary/types";
+import { AREAS, saveLocation } from "@/lib/diary/setup";
+import type { Location } from "@/lib/diary/types";
 
 import {
-  openRemoveClinicDialog,
-  RemoveClinicDialog,
-} from "./remove-clinic-dialog";
+  openRemoveLocationDialog,
+  RemoveLocationDialog,
+} from "./remove-location-dialog";
 import { SetupSection } from "./setup-section";
 
-export function ClinicsSection({ clinics }: { clinics: Clinic[] }) {
+export function LocationsSection({ locations }: { locations: Location[] }) {
   const [isOpen, setIsOpen] = useState(false);
-  const activeClinics = clinics.filter((clinic) => clinic.isActive);
+  const activeLocations = locations.filter((location) => location.isActive);
 
   function handleAdded() {
     setIsOpen(false);
@@ -41,12 +41,12 @@ export function ClinicsSection({ clinics }: { clinics: Clinic[] }) {
 
   return (
     <SetupSection id="locations" title="Locations">
-      {activeClinics.length === 0 ? (
+      {activeLocations.length === 0 ? (
         <p>Add the first location where you see patients.</p>
       ) : (
         <ul className="w-full">
-          {activeClinics.map((clinic) => (
-            <ClinicRow key={clinic.id} clinic={clinic} />
+          {activeLocations.map((location) => (
+            <LocationRow key={location.id} location={location} />
           ))}
         </ul>
       )}
@@ -56,17 +56,17 @@ export function ClinicsSection({ clinics }: { clinics: Clinic[] }) {
         </SheetTrigger>
         <FormSheetContent
           title="Add a location"
-          description="A clinic or practice where you see patients."
+          description="Anywhere you see patients, such as your own cabinet or a clinic."
         >
-          <ClinicForm clinic={null} onSaved={handleAdded} />
+          <LocationForm location={null} onSaved={handleAdded} />
         </FormSheetContent>
       </Sheet>
-      <RemoveClinicDialog />
+      <RemoveLocationDialog />
     </SetupSection>
   );
 }
 
-function ClinicRow({ clinic }: { clinic: Clinic }) {
+function LocationRow({ location }: { location: Location }) {
   const [isOpen, setIsOpen] = useState(false);
 
   function handleSaved() {
@@ -78,10 +78,10 @@ function ClinicRow({ clinic }: { clinic: Clinic }) {
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3">
       <div>
         <span className="flex items-center gap-2 font-semibold">
-          {clinic.name}
-          <LocationBadge shortName={clinic.shortName} />
+          {location.name}
+          <LocationBadge shortName={location.shortName} />
         </span>
-        {clinic.address}, {clinic.area}
+        {location.address}, {location.area}
       </div>
       <div className="flex gap-1">
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -90,7 +90,7 @@ function ClinicRow({ clinic }: { clinic: Clinic }) {
               <Button
                 size="sm"
                 variant="outline"
-                aria-label={`Edit ${clinic.name}`}
+                aria-label={`Edit ${location.name}`}
               />
             }
           >
@@ -100,15 +100,15 @@ function ClinicRow({ clinic }: { clinic: Clinic }) {
             title="Edit location"
             description="Bookings at this location show the new details too."
           >
-            <ClinicForm clinic={clinic} onSaved={handleSaved} />
+            <LocationForm location={location} onSaved={handleSaved} />
           </FormSheetContent>
         </Sheet>
         <Button
           size="sm"
           variant="ghost"
           aria-haspopup="dialog"
-          aria-label={`Remove ${clinic.name}`}
-          onClick={() => openRemoveClinicDialog(clinic)}
+          aria-label={`Remove ${location.name}`}
+          onClick={() => openRemoveLocationDialog(location)}
         >
           Remove
         </Button>
@@ -117,19 +117,19 @@ function ClinicRow({ clinic }: { clinic: Clinic }) {
   );
 }
 
-type ClinicFormProps = {
+type LocationFormProps = {
   /** Null when adding a new location. */
-  clinic: Clinic | null;
+  location: Location | null;
   onSaved: () => void;
 };
 
-function ClinicForm({ clinic, onSaved }: ClinicFormProps) {
+function LocationForm({ location, onSaved }: LocationFormProps) {
   const [problem, setProblem] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const result = saveClinic(clinic ? clinic.id : null, {
+    const result = saveLocation(location ? location.id : null, {
       name: getText(form, "name", 80),
       shortName: getText(form, "short-name", 3),
       address: getText(form, "address", 120),
@@ -147,46 +147,46 @@ function ClinicForm({ clinic, onSaved }: ClinicFormProps) {
     <form onSubmit={handleSubmit}>
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="clinic-name">Name</FieldLabel>
+          <FieldLabel htmlFor="location-name">Name</FieldLabel>
           <Input
-            id="clinic-name"
+            id="location-name"
             name="name"
             required
             maxLength={80}
-            defaultValue={clinic?.name}
+            defaultValue={location?.name}
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="clinic-short-name">Short name</FieldLabel>
+          <FieldLabel htmlFor="location-short-name">Short name</FieldLabel>
           <Input
-            id="clinic-short-name"
+            id="location-short-name"
             name="short-name"
             required
             maxLength={3}
-            aria-describedby="clinic-short-name-hint"
-            defaultValue={clinic?.shortName}
+            aria-describedby="location-short-name-hint"
+            defaultValue={location?.shortName}
           />
-          <FieldDescription id="clinic-short-name-hint">
+          <FieldDescription id="location-short-name-hint">
             Up to 3 letters, such as BR. It marks each booking in the calendar.
           </FieldDescription>
         </Field>
         <Field>
-          <FieldLabel htmlFor="clinic-address">Address</FieldLabel>
+          <FieldLabel htmlFor="location-address">Address</FieldLabel>
           <Input
-            id="clinic-address"
+            id="location-address"
             name="address"
             required
             maxLength={120}
-            defaultValue={clinic?.address}
+            defaultValue={location?.address}
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="clinic-area">Area</FieldLabel>
+          <FieldLabel htmlFor="location-area">Area</FieldLabel>
           <NativeSelect
-            id="clinic-area"
+            id="location-area"
             name="area"
             className="w-full"
-            defaultValue={clinic?.area}
+            defaultValue={location?.area}
           >
             {AREAS.map((area) => (
               <NativeSelectOption key={area} value={area}>
@@ -196,19 +196,19 @@ function ClinicForm({ clinic, onSaved }: ClinicFormProps) {
           </NativeSelect>
         </Field>
         <Field>
-          <FieldLabel htmlFor="clinic-phone">Phone, if it has one</FieldLabel>
+          <FieldLabel htmlFor="location-phone">Phone, if it has one</FieldLabel>
           <Input
-            id="clinic-phone"
+            id="location-phone"
             name="phone"
             type="tel"
             maxLength={30}
-            defaultValue={clinic?.phone}
+            defaultValue={location?.phone}
           />
         </Field>
         <FormProblem problem={problem} />
         <DemoNotice />
         <Button type="submit" size="lg">
-          {clinic ? "Save location" : "Add location"}
+          {location ? "Save location" : "Add location"}
         </Button>
       </FieldGroup>
     </form>

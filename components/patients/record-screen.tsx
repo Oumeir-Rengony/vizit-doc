@@ -59,7 +59,7 @@ export function RecordScreen() {
       consultation.appointmentId === null,
   );
 
-  const showsLocations = diary.clinics.length > 1;
+  const showsLocations = diary.locations.length > 1;
   const today = getDay(now);
   const age = patient.dateOfBirth
     ? formatAge(patient.dateOfBirth, today)
@@ -89,7 +89,7 @@ export function RecordScreen() {
             Coming up
           </h2>
           <ul className="flex flex-wrap gap-x-10 gap-y-3">
-            {upcomingVisits.map(({ appointment, visitType, clinic }) => (
+            {upcomingVisits.map(({ appointment, visitType, location }) => (
               <li key={appointment.id}>
                 <span className="block font-semibold">
                   {formatLongDay(getDay(appointment.startsAt))},{" "}
@@ -97,7 +97,7 @@ export function RecordScreen() {
                   {getTimeOfDay(appointment.endsAt)}
                 </span>
                 {visitType ? visitType.name : "Consultation"}
-                {showsLocations ? ` at ${clinic.name}` : null}
+                {showsLocations ? ` at ${location.name}` : null}
               </li>
             ))}
           </ul>

@@ -61,7 +61,7 @@ const LONGEST_TRAVEL_GAP_MS = 2 * HOUR_MS;
 type BookingFormProps = {
   day: string;
   /** The location to start with. Null to suggest one. */
-  clinicId: number | null;
+  locationId: number | null;
   /** The booking to edit. Null to add one. */
   booking: Appointment | null;
   submitLabel: string;
@@ -72,7 +72,7 @@ type BookingFormProps = {
 
 export function BookingForm({
   day: firstDay,
-  clinicId: firstClinicId,
+  locationId: firstLocationId,
   booking,
   submitLabel,
   onSave,
@@ -100,7 +100,7 @@ export function BookingForm({
       : addMinutes(start, USUAL_LENGTH_IN_MINUTES),
   );
   // Null until the doctor picks one, so that it follows the date and time.
-  const [pickedClinicId, setPickedClinicId] = useState(firstClinicId);
+  const [pickedLocationId, setPickedLocationId] = useState(firstLocationId);
   // A removed visit stays in the list while this booking still uses it.
   const visitTypeOptions = diary.visitTypes.filter(
     (visitType) =>
@@ -119,11 +119,12 @@ export function BookingForm({
   const [problem, setProblem] = useState<string | null>(null);
 
   // A removed location stays in the list while this booking still uses it.
-  const clinicOptions = diary.clinics.filter(
-    (clinic) =>
-      clinic.isActive || (booking !== null && clinic.id === booking.clinicId),
+  const locationOptions = diary.locations.filter(
+    (location) =>
+      location.isActive ||
+      (booking !== null && location.id === booking.locationId),
   );
-  if (clinicOptions.length === 0) {
+  if (locationOptions.length === 0) {
     return (
       <Alert>
         <AlertTitle>Bookings need a location</AlertTitle>
@@ -168,13 +169,13 @@ export function BookingForm({
   const stretchStartsAt = session ? toTime(day, session.start) : 0;
   const followsPreviousVisit =
     previousVisit !== undefined &&
-    previousVisit.clinic.isActive &&
+    previousVisit.location.isActive &&
     previousVisit.appointment.startsAt >= stretchStartsAt;
-  const usualClinic = session ? session.clinic : clinicOptions[0];
-  const suggestedClinic = followsPreviousVisit
-    ? previousVisit.clinic
-    : usualClinic;
-  const clinicId = pickedClinicId ?? suggestedClinic.id;
+  const usualLocation = session ? session.location : locationOptions[0];
+  const suggestedLocation = followsPreviousVisit
+    ? previousVisit.location
+    : usualLocation;
+  const locationId = pickedLocationId ?? suggestedLocation.id;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -182,7 +183,7 @@ export function BookingForm({
     const result = onSave(form, {
       visitTypeId,
       feeInRupees: getInteger(form, "fee"),
-      clinicId,
+      locationId,
       day,
       start,
       end,
@@ -328,33 +329,33 @@ export function BookingForm({
           timeOff={timeOffDuringVisit}
           onUnblock={handleUnblock}
         />
-        {clinicOptions.length > 1 ? (
+        {locationOptions.length > 1 ? (
           <Field>
-            <FieldLabel htmlFor="booking-clinic">Location</FieldLabel>
+            <FieldLabel htmlFor="booking-location">Location</FieldLabel>
             <NativeSelect
-              id="booking-clinic"
-              aria-describedby="booking-clinic-hint"
+              id="booking-location"
+              aria-describedby="booking-location-hint"
               className="w-full"
-              value={clinicId}
+              value={locationId}
               onChange={(event) =>
-                setPickedClinicId(Number(event.target.value))
+                setPickedLocationId(Number(event.target.value))
               }
             >
-              {clinicOptions.map((clinic) => (
-                <NativeSelectOption key={clinic.id} value={clinic.id}>
-                  {clinic.name}
+              {locationOptions.map((location) => (
+                <NativeSelectOption key={location.id} value={location.id}>
+                  {location.name}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-            {pickedClinicId === null ? (
-              <FieldDescription id="booking-clinic-hint">
+            {pickedLocationId === null ? (
+              <FieldDescription id="booking-location-hint">
                 {followsPreviousVisit
                   ? "Same as the consultation before it that day."
                   : "Your usual location at that time."}
               </FieldDescription>
             ) : null}
             <TravelReminder
-              clinicId={clinicId}
+              locationId={locationId}
               startsAt={startsAt}
               endsAt={endsAt}
               previousVisit={previousVisit}
@@ -373,7 +374,7 @@ export function BookingForm({
 }
 
 type TravelReminderProps = {
-  clinicId: number;
+  locationId: number;
   startsAt: number;
   endsAt: number;
   previousVisit: Visit | undefined;
@@ -382,7 +383,7 @@ type TravelReminderProps = {
 
 /** Points out a nearby consultation somewhere else. It never stops a booking. */
 function TravelReminder({
-  clinicId,
+  locationId,
   startsAt,
   endsAt,
   previousVisit,
@@ -390,19 +391,19 @@ function TravelReminder({
 }: TravelReminderProps) {
   const reminders: string[] = [];
 
-  if (previousVisit && previousVisit.clinic.id !== clinicId) {
+  if (previousVisit && previousVisit.location.id !== locationId) {
     const previousEnd = previousVisit.appointment.endsAt;
     if (startsAt - previousEnd <= LONGEST_TRAVEL_GAP_MS) {
       reminders.push(
-        `Your previous consultation ends at ${getTimeOfDay(previousEnd)} at ${previousVisit.clinic.name}.`,
+        `Your previous consultation ends at ${getTimeOfDay(previousEnd)} at ${previousVisit.location.name}.`,
       );
     }
   }
-  if (nextVisit && nextVisit.clinic.id !== clinicId) {
+  if (nextVisit && nextVisit.location.id !== locationId) {
     const nextStart = nextVisit.appointment.startsAt;
     if (nextStart - endsAt <= LONGEST_TRAVEL_GAP_MS) {
       reminders.push(
-        `Your next consultation starts at ${getTimeOfDay(nextStart)} at ${nextVisit.clinic.name}.`,
+        `Your next consultation starts at ${getTimeOfDay(nextStart)} at ${nextVisit.location.name}.`,
       );
     }
   }

@@ -8,14 +8,14 @@ It needs PostgreSQL 16 or later, with the `btree_gist` extension.
 
 ```mermaid
 erDiagram
-    doctors ||--o{ clinics : "works at"
+    doctors ||--o{ locations : "works at"
     doctors ||--o{ visit_types : offers
     doctors ||--o{ time_off : blocks
     doctors ||--o{ patients : treats
-    clinics ||--o{ working_hours : "is usual place for"
+    locations ||--o{ working_hours : "is usual place for"
     working_hours ||--o{ working_hours_breaks : has
     patients ||--o{ appointments : books
-    clinics ||--o{ appointments : hosts
+    locations ||--o{ appointments : hosts
     visit_types |o--o{ appointments : describes
     patients ||--o{ consultations : has
     appointments |o--o| consultations : "is written up in"
@@ -26,7 +26,7 @@ erDiagram
         text specialty
         text council_number UK
     }
-    clinics {
+    locations {
         bigint doctor_id PK, FK
         bigint id PK
         text name
@@ -46,7 +46,7 @@ erDiagram
     working_hours {
         bigint doctor_id PK, FK
         bigint id PK
-        bigint clinic_id FK
+        bigint location_id FK
         smallint weekday "0 is Sunday"
         time start_time
         time end_time
@@ -80,7 +80,7 @@ erDiagram
         bigint doctor_id PK, FK
         bigint id PK
         bigint patient_id FK
-        bigint clinic_id FK
+        bigint location_id FK
         bigint visit_type_id FK "null when none to choose"
         integer fee_in_rupees "null only without a visit type"
         timestamptz starts_at
@@ -212,9 +212,9 @@ The database can't check these, or can't check them simply:
 | The consultation and final fee of a booking can only change on its day, while the patient is marked as arrived | `canWriteDetails` |
 | A consultation without a booking can only change on the day it was written | `isWrittenEarlier` |
 | Breaks are inside the working hours | `findHoursProblem` |
-| Removing a location also removes its hours | `removeClinic` |
+| Removing a location also removes its hours | `removeLocation` |
 | A date of birth isn't in the future | `findContactProblem` |
-| The area is one of the towns offered | `saveClinic` |
+| The area is one of the towns offered | `saveLocation` |
 
 These checks must move to the server, because anyone can skip a check that runs in the browser. An action that changes several tables must do it in one transaction.
 

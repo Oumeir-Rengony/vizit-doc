@@ -25,7 +25,7 @@ type Entry = {
   key: string;
   title: string;
   /** Null when it is not known, or not needed. */
-  clinicName: string | null;
+  locationName: string | null;
   seenAt: number;
   timing: VisitTiming;
   appointment: Appointment | null;
@@ -42,11 +42,11 @@ export function PatientHistory({
   now,
 }: PatientHistoryProps) {
   const entries: Entry[] = [];
-  for (const { appointment, visitType, clinic, consultation } of visits) {
+  for (const { appointment, visitType, location, consultation } of visits) {
     entries.push({
       key: `visit-${appointment.id}`,
       title: visitType ? visitType.name : "Consultation",
-      clinicName: showsLocations ? clinic.name : null,
+      locationName: showsLocations ? location.name : null,
       seenAt: appointment.startsAt,
       timing: getVisitTiming(appointment.startsAt, now),
       appointment,
@@ -57,7 +57,7 @@ export function PatientHistory({
     entries.push({
       key: `consultation-${consultation.id}`,
       title: "Consultation without a booking",
-      clinicName: null,
+      locationName: null,
       seenAt: consultation.createdAt,
       timing: getVisitTiming(consultation.createdAt, now),
       appointment: null,
@@ -93,7 +93,7 @@ export function PatientHistory({
             key={entry.key}
             patientId={patientId}
             title={entry.title}
-            clinicName={entry.clinicName}
+            locationName={entry.locationName}
             seenAt={entry.seenAt}
             timing={entry.timing}
             appointment={entry.appointment}

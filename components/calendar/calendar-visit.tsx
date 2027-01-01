@@ -10,8 +10,8 @@ import {
 import { getTimeOfDay } from "@/lib/diary/time";
 import type {
   Appointment,
-  Clinic,
   Consultation,
+  Location,
   Patient,
 } from "@/lib/diary/types";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ type CalendarVisitProps = {
   patient: Patient;
   /** Null when the booking has none. */
   visitTypeName: string | null;
-  clinic: Clinic;
+  location: Location;
   /** False when there is only one location. */
   showsLocation: boolean;
   consultation: Consultation | null;
@@ -47,7 +47,7 @@ export function CalendarVisit({
   appointment,
   patient,
   visitTypeName,
-  clinic,
+  location,
   showsLocation,
   consultation,
   timing,
@@ -73,9 +73,9 @@ export function CalendarVisit({
           </span>
           {showsLocation ? (
             <>
-              <span className="sr-only"> at {clinic.name}</span>
+              <span className="sr-only"> at {location.name}</span>
               <span aria-hidden className="shrink-0 font-semibold">
-                {clinic.shortName}
+                {location.shortName}
               </span>
             </>
           ) : null}
@@ -85,7 +85,7 @@ export function CalendarVisit({
         appointment={appointment}
         patient={patient}
         visitTypeName={visitTypeName}
-        clinic={clinic}
+        location={location}
         consultation={consultation}
         timing={timing}
         today={today}

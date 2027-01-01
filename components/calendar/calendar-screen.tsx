@@ -28,7 +28,7 @@ import { BlockTimeSheet } from "./block-time-sheet";
 import { CalendarGrid } from "./calendar-grid";
 import { DateNav } from "./date-nav";
 import { EditBlockedTimeSheet } from "./edit-blocked-time-sheet";
-import { findSelectedClinic, LocationFilter } from "./location-filter";
+import { findSelectedLocation, LocationFilter } from "./location-filter";
 import { TodaySummary } from "./today-summary";
 
 const DAY_NUMBERS = [0, 1, 2, 3, 4, 5, 6];
@@ -53,12 +53,12 @@ export function CalendarScreen() {
   const firstDay = days[0];
   const lastDay = days[days.length - 1];
 
-  const selectedClinic = findSelectedClinic(
-    diary.clinics,
+  const selectedLocation = findSelectedLocation(
+    diary.locations,
     searchParams.get("location"),
   );
-  const selectedClinicId = selectedClinic ? selectedClinic.id : null;
-  const showsLocations = diary.clinics.length > 1;
+  const selectedLocationId = selectedLocation ? selectedLocation.id : null;
+  const showsLocations = diary.locations.length > 1;
   const sessionsByDay = days.map((shownDay) => getSessions(diary, shownDay));
 
   const visits = getVisits(diary, firstDay, days.length);
@@ -70,7 +70,7 @@ export function CalendarScreen() {
     .toSorted((first, second) => first.startsAt - second.startsAt);
 
   function getHref(otherDay: string): string {
-    return getCalendarHref(otherDay, selectedClinicId);
+    return getCalendarHref(otherDay, selectedLocationId);
   }
 
   return (
@@ -98,11 +98,11 @@ export function CalendarScreen() {
         />
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <AddBookingSheet day={day} clinicId={selectedClinicId} />
+        <AddBookingSheet day={day} locationId={selectedLocationId} />
         <BlockTimeSheet day={day} />
         <LocationFilter
-          clinics={diary.clinics}
-          selectedClinicId={selectedClinicId}
+          locations={diary.locations}
+          selectedLocationId={selectedLocationId}
           day={day}
           getHref={getCalendarHref}
         />
@@ -112,7 +112,7 @@ export function CalendarScreen() {
         days={days}
         visits={visits}
         sessionsByDay={sessionsByDay}
-        selectedClinicId={selectedClinicId}
+        selectedLocationId={selectedLocationId}
         showsLocations={showsLocations}
         timeOff={timeOff}
         now={now}

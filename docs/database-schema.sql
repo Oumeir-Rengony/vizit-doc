@@ -21,8 +21,8 @@ CREATE TABLE doctors (
 );
 
 
--- The places where a doctor works. The screens call them locations.
-CREATE TABLE clinics (
+-- The places where a doctor works, such as their own cabinet or a clinic.
+CREATE TABLE locations (
     doctor_id   bigint NOT NULL REFERENCES doctors,
     id          bigint GENERATED ALWAYS AS IDENTITY,
     name        text NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
@@ -37,8 +37,8 @@ CREATE TABLE clinics (
 );
 
 -- A removed location gives its short name back.
-CREATE UNIQUE INDEX clinics_active_short_name_key
-    ON clinics (doctor_id, lower(short_name))
+CREATE UNIQUE INDEX locations_active_short_name_key
+    ON locations (doctor_id, lower(short_name))
     WHERE is_active;
 
 
@@ -60,7 +60,7 @@ CREATE TABLE working_hours (
     doctor_id   bigint NOT NULL REFERENCES doctors,
     id          bigint GENERATED ALWAYS AS IDENTITY,
     -- The usual location. A booking can still be anywhere.
-    clinic_id   bigint NOT NULL,
+    location_id bigint NOT NULL,
     -- 0 is Sunday.
     weekday     smallint NOT NULL CHECK (weekday BETWEEN 0 AND 6),
     -- Mauritius time.
@@ -68,7 +68,7 @@ CREATE TABLE working_hours (
     end_time    time NOT NULL,
 
     PRIMARY KEY (doctor_id, id),
-    FOREIGN KEY (doctor_id, clinic_id) REFERENCES clinics (doctor_id, id),
+    FOREIGN KEY (doctor_id, location_id) REFERENCES locations (doctor_id, id),
     CONSTRAINT working_hours_end_after_start CHECK (end_time > start_time),
     -- A doctor cannot be in two places at once, so this ignores the location.
     CONSTRAINT working_hours_no_overlap EXCLUDE USING gist (
@@ -154,7 +154,7 @@ CREATE TABLE appointments (
     doctor_id      bigint NOT NULL REFERENCES doctors,
     id             bigint GENERATED ALWAYS AS IDENTITY,
     patient_id     bigint NOT NULL,
-    clinic_id      bigint NOT NULL,
+    location_id    bigint NOT NULL,
     -- Null when the doctor had no visit types to choose from.
     visit_type_id  bigint,
     -- The fee for this booking. It stays the same if the usual fee of the visit
@@ -172,7 +172,7 @@ CREATE TABLE appointments (
     -- It also finds the visits of a patient.
     UNIQUE (doctor_id, patient_id, id),
     FOREIGN KEY (doctor_id, patient_id) REFERENCES patients (doctor_id, id),
-    FOREIGN KEY (doctor_id, clinic_id) REFERENCES clinics (doctor_id, id),
+    FOREIGN KEY (doctor_id, location_id) REFERENCES locations (doctor_id, id),
     -- Skipped by Postgres when visit_type_id is null.
     FOREIGN KEY (doctor_id, visit_type_id) REFERENCES visit_types (doctor_id, id),
     -- Only a booking without a visit type can go without a fee.

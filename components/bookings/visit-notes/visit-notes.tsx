@@ -3,8 +3,8 @@ import { canWriteDetails, type VisitTiming } from "@/lib/diary/status";
 import type {
   Appointment,
   AppointmentStatus,
-  Clinic,
   Consultation,
+  Location,
   Patient,
 } from "@/lib/diary/types";
 
@@ -22,7 +22,7 @@ const LOCKED_CLASSES =
 type VisitNotesProps = {
   appointment: Appointment;
   patient: Patient;
-  clinic: Clinic;
+  location: Location;
   /** Null until the doctor writes something. */
   consultation: Consultation | null;
   status: AppointmentStatus;
@@ -33,7 +33,7 @@ type VisitNotesProps = {
 export function VisitNotes({
   appointment,
   patient,
-  clinic,
+  location,
   consultation,
   status,
   timing,
@@ -44,7 +44,7 @@ export function VisitNotes({
 
   return (
     <>
-      <VisitFacts patient={patient} clinic={clinic} />
+      <VisitFacts patient={patient} location={location} />
       {canUnlock ? <LockedDetails status={status} /> : null}
       <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1">
         {NOTES.map(({ name, label, placeholder }) => (

@@ -56,7 +56,7 @@ function EditBookingForm({ appointment, patientName }: BookingToEdit) {
   return (
     <BookingForm
       day={getDay(appointment.startsAt)}
-      clinicId={appointment.clinicId}
+      locationId={appointment.locationId}
       booking={appointment}
       submitLabel="Save booking"
       onSave={handleSave}

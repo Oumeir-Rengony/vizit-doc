@@ -22,19 +22,19 @@ import {
   removeHours,
   WEEKDAYS,
 } from "@/lib/diary/setup";
-import type { ActionResult, Clinic, WorkingHours } from "@/lib/diary/types";
+import type { ActionResult, Location, WorkingHours } from "@/lib/diary/types";
 
 import { HoursForm } from "./hours-form";
 import { SetupSection } from "./setup-section";
 
 type HoursSectionProps = {
   workingHours: WorkingHours[];
-  clinics: Clinic[];
+  locations: Location[];
 };
 
-export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
+export function HoursSection({ workingHours, locations }: HoursSectionProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const activeClinics = clinics.filter((clinic) => clinic.isActive);
+  const activeLocations = locations.filter((location) => location.isActive);
 
   function handleAdded() {
     setIsOpen(false);
@@ -61,12 +61,12 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
                   first.start.localeCompare(second.start),
                 )}
               allHours={workingHours}
-              clinics={clinics}
+              locations={locations}
             />
           ))}
         </dl>
       )}
-      {activeClinics.length > 0 ? (
+      {activeLocations.length > 0 ? (
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger render={<Button variant="outline" />}>
             Add hours
@@ -75,7 +75,7 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
             title="Add hours"
             description="The same hours can be added to several days at once."
           >
-            <AddHoursForm clinics={activeClinics} onAdded={handleAdded} />
+            <AddHoursForm locations={activeLocations} onAdded={handleAdded} />
           </FormSheetContent>
         </Sheet>
       ) : null}
@@ -83,9 +83,9 @@ export function HoursSection({ workingHours, clinics }: HoursSectionProps) {
   );
 }
 
-type AddHoursFormProps = { clinics: Clinic[]; onAdded: () => void };
+type AddHoursFormProps = { locations: Location[]; onAdded: () => void };
 
-function AddHoursForm({ clinics, onAdded }: AddHoursFormProps) {
+function AddHoursForm({ locations, onAdded }: AddHoursFormProps) {
   function handleSave(form: FormData, details: HoursDetails): ActionResult {
     const weekdays = form.getAll("weekday").map(Number);
     const result = addHours(weekdays, details);
@@ -97,7 +97,7 @@ function AddHoursForm({ clinics, onAdded }: AddHoursFormProps) {
 
   return (
     <HoursForm
-      clinics={clinics}
+      locations={locations}
       hours={null}
       submitLabel="Add hours"
       onSave={handleSave}
@@ -130,10 +130,10 @@ type WeekdayRowProps = {
   name: string;
   sessions: WorkingHours[];
   allHours: WorkingHours[];
-  clinics: Clinic[];
+  locations: Location[];
 };
 
-function WeekdayRow({ name, sessions, allHours, clinics }: WeekdayRowProps) {
+function WeekdayRow({ name, sessions, allHours, locations }: WeekdayRowProps) {
   return (
     <div className="grid items-start gap-x-6 gap-y-1 border-t py-2 sm:grid-cols-[8rem_minmax(0,1fr)]">
       <dt className="font-semibold sm:py-1.5">{name}</dt>
@@ -148,7 +148,7 @@ function WeekdayRow({ name, sessions, allHours, clinics }: WeekdayRowProps) {
                 weekdayName={name}
                 hours={hours}
                 allHours={allHours}
-                clinics={clinics}
+                locations={locations}
               />
             ))}
           </ul>
@@ -162,13 +162,15 @@ type HoursRowProps = {
   weekdayName: string;
   hours: WorkingHours;
   allHours: WorkingHours[];
-  clinics: Clinic[];
+  locations: Location[];
 };
 
-function HoursRow({ weekdayName, hours, allHours, clinics }: HoursRowProps) {
+function HoursRow({ weekdayName, hours, allHours, locations }: HoursRowProps) {
   const [isOpen, setIsOpen] = useState(false);
   const times = `${hours.start} to ${hours.end}`;
-  const clinic = clinics.find((candidate) => candidate.id === hours.clinicId);
+  const location = locations.find(
+    (candidate) => candidate.id === hours.locationId,
+  );
 
   function handleSaved() {
     setIsOpen(false);
@@ -178,7 +180,7 @@ function HoursRow({ weekdayName, hours, allHours, clinics }: HoursRowProps) {
   return (
     <li className="flex items-start justify-between gap-4 py-1 sm:py-0">
       <div className="sm:py-1.5">
-        {times}, usually at {clinic?.name}
+        {times}, usually at {location?.name}
         {hours.breaks.length > 0 ? (
           <span className="block text-sm text-muted-foreground">
             {describeBreaks(hours.breaks)}
@@ -205,7 +207,7 @@ function HoursRow({ weekdayName, hours, allHours, clinics }: HoursRowProps) {
             <EditHoursForm
               hours={hours}
               allHours={allHours}
-              clinics={clinics}
+              locations={locations}
               onSaved={handleSaved}
             />
           </FormSheetContent>
@@ -226,14 +228,14 @@ function HoursRow({ weekdayName, hours, allHours, clinics }: HoursRowProps) {
 type EditHoursFormProps = {
   hours: WorkingHours;
   allHours: WorkingHours[];
-  clinics: Clinic[];
+  locations: Location[];
   onSaved: () => void;
 };
 
 function EditHoursForm({
   hours,
   allHours,
-  clinics,
+  locations,
   onSaved,
 }: EditHoursFormProps) {
   const sameHours = findSameHours(hours, allHours);
@@ -257,7 +259,7 @@ function EditHoursForm({
 
   return (
     <HoursForm
-      clinics={clinics.filter((clinic) => clinic.isActive)}
+      locations={locations.filter((location) => location.isActive)}
       hours={hours}
       submitLabel="Save hours"
       onSave={handleSave}

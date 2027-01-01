@@ -1,6 +1,6 @@
 import { findSessionAt, type Session } from "@/lib/diary/schedule";
 import { getTimeOfDay } from "@/lib/diary/time";
-import type { Clinic } from "@/lib/diary/types";
+import type { Location } from "@/lib/diary/types";
 import type { Visit } from "@/lib/diary/visits";
 
 type TodaySummaryProps = {
@@ -41,34 +41,34 @@ function describeWhereabouts(
   const isInVisit = lastVisit && lastVisit.appointment.endsAt > now;
 
   // Outside working hours, the doctor can be anywhere.
-  let currentClinic: Clinic | null = null;
+  let currentLocation: Location | null = null;
   if (isInVisit || session) {
-    currentClinic = lastVisit?.clinic ?? session?.clinic ?? null;
+    currentLocation = lastVisit?.location ?? session?.location ?? null;
   }
 
   const moves: string[] = [];
-  const seenClinicIds = new Set(
+  const seenLocationIds = new Set(
     visits
       .filter((visit) => visit.appointment.startsAt <= now)
-      .map((visit) => visit.clinic.id),
+      .map((visit) => visit.location.id),
   );
-  let clinicId = currentClinic ? currentClinic.id : null;
-  for (const { appointment, clinic } of visits) {
+  let locationId = currentLocation ? currentLocation.id : null;
+  for (const { appointment, location } of visits) {
     const isStillToCome =
       appointment.startsAt > now && appointment.status !== "no_show";
-    if (!isStillToCome || clinic.id === clinicId) continue;
+    if (!isStillToCome || location.id === locationId) continue;
 
-    const name = seenClinicIds.has(clinic.id)
-      ? `back to ${clinic.name}`
-      : clinic.name;
+    const name = seenLocationIds.has(location.id)
+      ? `back to ${location.name}`
+      : location.name;
     moves.push(`${name} at ${getTimeOfDay(appointment.startsAt)}`);
-    seenClinicIds.add(clinic.id);
-    clinicId = clinic.id;
+    seenLocationIds.add(location.id);
+    locationId = location.id;
   }
 
   const nextMoves = moves.slice(0, 2).join(", then ");
-  if (currentClinic) {
-    const current = `At ${currentClinic.name} now`;
+  if (currentLocation) {
+    const current = `At ${currentLocation.name} now`;
     return nextMoves ? `${current}. Next: ${nextMoves}.` : `${current}.`;
   }
   return nextMoves ? `Next: ${nextMoves}.` : "No more consultations today.";

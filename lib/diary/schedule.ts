@@ -1,5 +1,5 @@
 import { getWeekday, toTime } from "./time";
-import type { Break, Clinic, Diary, TimeOff } from "./types";
+import type { Break, Diary, Location, TimeOff } from "./types";
 
 // When the doctor works. Each booking has its own location, so the one here is
 // only a suggestion for new bookings.
@@ -8,7 +8,7 @@ import type { Break, Clinic, Diary, TimeOff } from "./types";
 export type Session = {
   id: number;
   /** The usual location. */
-  clinic: Clinic;
+  location: Location;
   start: string;
   end: string;
   breaks: Break[];
@@ -22,10 +22,12 @@ export function getSessions(diary: Diary, day: string): Session[] {
   );
 
   const sessions: Session[] = [];
-  for (const { id, clinicId, start, end, breaks } of hoursOfDay) {
-    const clinic = diary.clinics.find((candidate) => candidate.id === clinicId);
-    if (!clinic) throw new Error(`Hours ${id} point to a missing location.`);
-    sessions.push({ id, clinic, start, end, breaks });
+  for (const { id, locationId, start, end, breaks } of hoursOfDay) {
+    const location = diary.locations.find(
+      (candidate) => candidate.id === locationId,
+    );
+    if (!location) throw new Error(`Hours ${id} point to a missing location.`);
+    sessions.push({ id, location, start, end, breaks });
   }
 
   return sessions.toSorted((first, second) =>

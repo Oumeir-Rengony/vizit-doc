@@ -28,7 +28,7 @@ type HistoryEntryProps = {
   patientId: number;
   title: string;
   /** Null when it is not known, or not needed. */
-  clinicName: string | null;
+  locationName: string | null;
   seenAt: number;
   timing: VisitTiming;
   /** Null for a consultation without a booking. */
@@ -41,7 +41,7 @@ type HistoryEntryProps = {
 export function HistoryEntry({
   patientId,
   title,
-  clinicName,
+  locationName,
   seenAt,
   timing,
   appointment,
@@ -109,8 +109,8 @@ export function HistoryEntry({
               <StatusBadge status={status} timing={timing} />
             )}
           </h3>
-          {clinicName ? (
-            <p className="text-sm text-muted-foreground">{clinicName}</p>
+          {locationName ? (
+            <p className="text-sm text-muted-foreground">{locationName}</p>
           ) : null}
         </div>
         {canWrite || isEarlierDay ? null : <LockedDetails status={status} />}

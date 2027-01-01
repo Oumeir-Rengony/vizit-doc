@@ -24,7 +24,7 @@ export type BookingDetails = {
   visitTypeId: number | null;
   /** Null when it is not known yet. Only possible without a visit. */
   feeInRupees: number | null;
-  clinicId: number | null;
+  locationId: number | null;
   day: string;
   start: string;
   end: string;
@@ -63,15 +63,16 @@ const PROBLEMS = {
 
 export function addBooking(booking: NewBooking): ActionResult {
   const diary = getDiary();
-  const { day, start, end, clinicId, knownPatientId, isSomeoneElse } = booking;
+  const { day, start, end, locationId, knownPatientId, isSomeoneElse } =
+    booking;
 
   if (!isDay(day) || !isTimeOfDay(start) || !isTimeOfDay(end)) {
     return { problem: PROBLEMS.fields };
   }
-  const clinic = diary.clinics.find(
-    (candidate) => candidate.id === clinicId && candidate.isActive,
+  const location = diary.locations.find(
+    (candidate) => candidate.id === locationId && candidate.isActive,
   );
-  if (!clinic) return { problem: PROBLEMS.fields };
+  if (!location) return { problem: PROBLEMS.fields };
   const feeProblem = findFeeProblem(booking);
   if (feeProblem !== null) return { problem: feeProblem };
 
@@ -112,7 +113,7 @@ export function addBooking(booking: NewBooking): ActionResult {
 
   const appointment = {
     id: nextId,
-    clinicId: clinic.id,
+    locationId: location.id,
     visitTypeId: booking.visitTypeId,
     feeInRupees: booking.feeInRupees,
     patientId,
@@ -132,8 +133,8 @@ export function changeBooking(
   appointmentId: number,
   details: BookingDetails,
 ): ActionResult {
-  const { appointments, clinics } = getDiary();
-  const { day, start, end, visitTypeId, feeInRupees, clinicId } = details;
+  const { appointments, locations } = getDiary();
+  const { day, start, end, visitTypeId, feeInRupees, locationId } = details;
   const booking = appointments.find(
     (appointment) => appointment.id === appointmentId,
   );
@@ -149,12 +150,12 @@ export function changeBooking(
     return { problem: PROBLEMS.fields };
   }
   // A booking can stay at a location that was removed after it was made.
-  const clinic = clinics.find(
+  const location = locations.find(
     (candidate) =>
-      candidate.id === clinicId &&
-      (candidate.isActive || candidate.id === booking.clinicId),
+      candidate.id === locationId &&
+      (candidate.isActive || candidate.id === booking.locationId),
   );
-  if (!clinic) return { problem: PROBLEMS.fields };
+  if (!location) return { problem: PROBLEMS.fields };
   const feeProblem = findFeeProblem(details);
   if (feeProblem !== null) return { problem: feeProblem };
 
@@ -176,7 +177,7 @@ export function changeBooking(
       appointment.id === appointmentId
         ? {
             ...appointment,
-            clinicId: clinic.id,
+            locationId: location.id,
             visitTypeId,
             feeInRupees,
             startsAt,

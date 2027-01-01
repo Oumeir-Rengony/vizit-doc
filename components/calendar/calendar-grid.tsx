@@ -1,7 +1,7 @@
 import type { Session } from "@/lib/diary/schedule";
 import { getVisitTiming } from "@/lib/diary/status";
 import { formatDay, getDay, getTimeOfDay } from "@/lib/diary/time";
-import type { Break, Clinic, TimeOff } from "@/lib/diary/types";
+import type { Break, Location, TimeOff } from "@/lib/diary/types";
 import type { Visit } from "@/lib/diary/visits";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ type CalendarGridProps = {
   /** When the doctor works on each of the days. */
   sessionsByDay: Session[][];
   /** Null when every location is shown. */
-  selectedClinicId: number | null;
+  selectedLocationId: number | null;
   /** False when there is only one location, so its name says nothing. */
   showsLocations: boolean;
   timeOff: TimeOff[];
@@ -42,7 +42,7 @@ export function CalendarGrid({
   days,
   visits,
   sessionsByDay,
-  selectedClinicId,
+  selectedLocationId,
   showsLocations,
   timeOff,
   now,
@@ -94,7 +94,7 @@ export function CalendarGrid({
               (visit) => getDay(visit.appointment.startsAt) === day,
             )}
             sessions={sessionsByDay[index]}
-            selectedClinicId={selectedClinicId}
+            selectedLocationId={selectedLocationId}
             showsLocations={showsLocations}
             timeOff={timeOff.filter((block) => getDay(block.startsAt) === day)}
             now={now}
@@ -108,12 +108,12 @@ export function CalendarGrid({
 /** Where the bookings of a day are, or where the doctor usually is. */
 function describeLocations(visits: Visit[], sessions: Session[]): string {
   if (visits.length > 0) {
-    const names = new Set(visits.map((visit) => visit.clinic.name));
+    const names = new Set(visits.map((visit) => visit.location.name));
     return [...names].join(", ");
   }
   if (sessions.length === 0) return "Not working";
 
-  const usualNames = new Set(sessions.map((session) => session.clinic.name));
+  const usualNames = new Set(sessions.map((session) => session.location.name));
   return `Usually ${[...usualNames].join(", ")}`;
 }
 
@@ -165,7 +165,7 @@ type DayColumnProps = {
   day: string;
   visits: Visit[];
   sessions: Session[];
-  selectedClinicId: number | null;
+  selectedLocationId: number | null;
   showsLocations: boolean;
   timeOff: TimeOff[];
   now: number;
@@ -175,13 +175,13 @@ function DayColumn({
   day,
   visits,
   sessions,
-  selectedClinicId,
+  selectedLocationId,
   showsLocations,
   timeOff,
   now,
 }: DayColumnProps) {
-  function isShown(clinicId: number): boolean {
-    return selectedClinicId === null || selectedClinicId === clinicId;
+  function isShown(locationId: number): boolean {
+    return selectedLocationId === null || selectedLocationId === locationId;
   }
 
   return (
@@ -208,21 +208,17 @@ function DayColumn({
         <SessionBreaks key={session.id} breaks={session.breaks} />
       ))}
       {timeOff.map((block) => (
-        <CalendarBlockedTime
-          key={block.id}
-          block={block}
-          today={getDay(now)}
-        />
+        <CalendarBlockedTime key={block.id} block={block} today={getDay(now)} />
       ))}
       {day === getDay(now) ? <NowLine now={now} /> : null}
       {visits.map((visit) =>
-        isShown(visit.clinic.id) ? (
+        isShown(visit.location.id) ? (
           <CalendarVisit
             key={visit.appointment.id}
             appointment={visit.appointment}
             patient={visit.patient}
             visitTypeName={visit.visitType ? visit.visitType.name : null}
-            clinic={visit.clinic}
+            location={visit.location}
             showsLocation={showsLocations}
             consultation={visit.consultation}
             timing={getVisitTiming(visit.appointment.startsAt, now)}
@@ -233,7 +229,7 @@ function DayColumn({
             key={visit.appointment.id}
             startsAt={visit.appointment.startsAt}
             endsAt={visit.appointment.endsAt}
-            clinic={visit.clinic}
+            location={visit.location}
           />
         ),
       )}
@@ -254,10 +250,10 @@ function SessionBreaks({ breaks }: { breaks: Break[] }) {
   ));
 }
 
-type BusyTimeProps = { startsAt: number; endsAt: number; clinic: Clinic };
+type BusyTimeProps = { startsAt: number; endsAt: number; location: Location };
 
 /** A booking at another location. It shows that the time is not free. */
-function BusyTime({ startsAt, endsAt, clinic }: BusyTimeProps) {
+function BusyTime({ startsAt, endsAt, location }: BusyTimeProps) {
   return (
     <p
       className="absolute inset-x-1 flex items-start justify-between rounded-sm bg-elsewhere px-1 text-sm leading-[1.5rem] md:text-xs md:leading-[1.125rem] text-elsewhere-foreground outline -outline-offset-1 outline-elsewhere-border"
@@ -265,10 +261,10 @@ function BusyTime({ startsAt, endsAt, clinic }: BusyTimeProps) {
     >
       <span>
         {getTimeOfDay(startsAt)} Busy
-        <span className="sr-only"> at {clinic.name}</span>
+        <span className="sr-only"> at {location.name}</span>
       </span>
       <span aria-hidden className="shrink-0 font-semibold">
-        {clinic.shortName}
+        {location.shortName}
       </span>
     </p>
   );

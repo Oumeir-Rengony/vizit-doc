@@ -7,7 +7,7 @@ export type Doctor = {
   councilNumber: string;
 };
 
-export type Clinic = {
+export type Location = {
   id: number;
   name: string;
   /** Fits on a booking in the calendar, such as "BR". */
@@ -30,7 +30,7 @@ export type Break = {
 export type WorkingHours = {
   id: number;
   /** The usual location. A booking can still be anywhere. */
-  clinicId: number;
+  locationId: number;
   /** 0 is Sunday. */
   weekday: number;
   /** Times are written as "08:30". */
@@ -72,7 +72,7 @@ export type Patient = {
 
 export type Appointment = {
   id: number;
-  clinicId: number;
+  locationId: number;
   /** Null when Setup had no visits to choose from. */
   visitTypeId: number | null;
   /**
@@ -102,7 +102,7 @@ export type Consultation = ConsultationDetails & {
 
 export type Diary = {
   doctor: Doctor;
-  clinics: Clinic[];
+  locations: Location[];
   workingHours: WorkingHours[];
   visitTypes: VisitType[];
   timeOff: TimeOff[];

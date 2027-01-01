@@ -10,11 +10,11 @@ import {
 import type {
   Appointment,
   Break,
-  Clinic,
   Consultation,
   ConsultationDetails,
   Diary,
   Doctor,
+  Location,
   Patient,
   VisitType,
   WorkingHours,
@@ -46,7 +46,7 @@ const DOCTOR: Doctor = {
   councilNumber: "DEMO-001",
 };
 
-const BELLE_ROSE: Clinic = {
+const BELLE_ROSE: Location = {
   id: 1,
   name: "Belle Rose (demo)",
   shortName: "BR",
@@ -55,7 +55,7 @@ const BELLE_ROSE: Clinic = {
   phone: "+230 000 0101",
   isActive: true,
 };
-const PLATEAU: Clinic = {
+const PLATEAU: Location = {
   id: 2,
   name: "Plateau (demo)",
   shortName: "PL",
@@ -64,7 +64,7 @@ const PLATEAU: Clinic = {
   phone: "+230 000 0102",
   isActive: true,
 };
-const HARBOUR: Clinic = {
+const HARBOUR: Location = {
   id: 3,
   name: "Harbour (demo)",
   shortName: "HB",
@@ -75,7 +75,7 @@ const HARBOUR: Clinic = {
 };
 
 /** Where the doctor is from a time on. The first one is the usual location. */
-type Stop = { from: string; clinic: Clinic };
+type Stop = { from: string; location: Location };
 type DemoSession = {
   weekday: number;
   start: string;
@@ -94,60 +94,60 @@ const FULL_DAY = {
   breaks: [{ start: "12:30", end: "13:30", note: "Lunch" }],
 };
 const SESSIONS: DemoSession[] = [
-  { weekday: 1, ...FULL_DAY, stops: [{ from: "08:30", clinic: BELLE_ROSE }] },
+  { weekday: 1, ...FULL_DAY, stops: [{ from: "08:30", location: BELLE_ROSE }] },
   {
     weekday: 2,
     ...MORNING,
     stops: [
-      { from: "08:30", clinic: BELLE_ROSE },
-      { from: "10:00", clinic: PLATEAU },
-      { from: "11:15", clinic: BELLE_ROSE },
+      { from: "08:30", location: BELLE_ROSE },
+      { from: "10:00", location: PLATEAU },
+      { from: "11:15", location: BELLE_ROSE },
     ],
   },
-  { weekday: 2, ...EVENING, stops: [{ from: "16:00", clinic: PLATEAU }] },
-  { weekday: 3, ...FULL_DAY, stops: [{ from: "08:30", clinic: PLATEAU }] },
+  { weekday: 2, ...EVENING, stops: [{ from: "16:00", location: PLATEAU }] },
+  { weekday: 3, ...FULL_DAY, stops: [{ from: "08:30", location: PLATEAU }] },
   {
     weekday: 4,
     ...MORNING,
     stops: [
-      { from: "08:30", clinic: BELLE_ROSE },
-      { from: "10:15", clinic: HARBOUR },
+      { from: "08:30", location: BELLE_ROSE },
+      { from: "10:15", location: HARBOUR },
     ],
   },
   {
     weekday: 4,
     ...EVENING,
     stops: [
-      { from: "16:00", clinic: HARBOUR },
-      { from: "17:15", clinic: BELLE_ROSE },
+      { from: "16:00", location: HARBOUR },
+      { from: "17:15", location: BELLE_ROSE },
     ],
   },
   {
     weekday: 5,
     ...MORNING,
     stops: [
-      { from: "08:30", clinic: HARBOUR },
-      { from: "10:00", clinic: BELLE_ROSE },
-      { from: "11:15", clinic: HARBOUR },
+      { from: "08:30", location: HARBOUR },
+      { from: "10:00", location: BELLE_ROSE },
+      { from: "11:15", location: HARBOUR },
     ],
   },
   {
     weekday: 5,
     ...EVENING,
     stops: [
-      { from: "16:00", clinic: BELLE_ROSE },
-      { from: "17:15", clinic: HARBOUR },
+      { from: "16:00", location: BELLE_ROSE },
+      { from: "17:15", location: HARBOUR },
     ],
   },
   {
     weekday: 6,
     ...MORNING,
     stops: [
-      { from: "08:30", clinic: BELLE_ROSE },
-      { from: "10:15", clinic: PLATEAU },
+      { from: "08:30", location: BELLE_ROSE },
+      { from: "10:15", location: PLATEAU },
     ],
   },
-  { weekday: 0, ...MORNING, stops: [{ from: "08:30", clinic: PLATEAU }] },
+  { weekday: 0, ...MORNING, stops: [{ from: "08:30", location: PLATEAU }] },
 ];
 const TRAVEL_MS = 30 * MINUTE_MS;
 
@@ -173,35 +173,119 @@ const DEMO_MINUTES: Record<VisitName, number> = {
 
 const ADULTS: DemoPatient[] = [
   {
-    name: "Sarah B.", born: "1984-05-14", allergies: "Penicillin (rash)", conditions: "Type 2 diabetes, since 2021", medicines: "Metformin 500 mg, twice a day",
+    name: "Sarah B.",
+    born: "1984-05-14",
+    allergies: "Penicillin (rash)",
+    conditions: "Type 2 diabetes, since 2021",
+    medicines: "Metformin 500 mg, twice a day",
     history: [
-      { daysAgo: 410, type: "Consultation", issue: "Tired and thirsty for two months.", diagnosis: "Type 2 diabetes. Fasting glucose 8.9.", medication: "Metformin 500 mg, once a day" },
-      { daysAgo: 320, type: "Follow-up", issue: "Diabetes check.", diagnosis: "HbA1c 7.8%, still above target. Tolerates metformin well.", medication: "Metformin 500 mg, increased to twice a day" },
-      { daysAgo: 140, type: "Follow-up", issue: "Diabetes check.", diagnosis: "HbA1c 6.9%, on target. Weight down 4 kg. Feet and eyes fine.", medication: "Metformin 500 mg, twice a day, for six months" },
+      {
+        daysAgo: 410,
+        type: "Consultation",
+        issue: "Tired and thirsty for two months.",
+        diagnosis: "Type 2 diabetes. Fasting glucose 8.9.",
+        medication: "Metformin 500 mg, once a day",
+      },
+      {
+        daysAgo: 320,
+        type: "Follow-up",
+        issue: "Diabetes check.",
+        diagnosis: "HbA1c 7.8%, still above target. Tolerates metformin well.",
+        medication: "Metformin 500 mg, increased to twice a day",
+      },
+      {
+        daysAgo: 140,
+        type: "Follow-up",
+        issue: "Diabetes check.",
+        diagnosis:
+          "HbA1c 6.9%, on target. Weight down 4 kg. Feet and eyes fine.",
+        medication: "Metformin 500 mg, twice a day, for six months",
+      },
     ],
-    withoutBooking: [{ daysAgo: 60, issue: "Phoned: shaky before lunch.", diagnosis: "Likely low blood sugar after skipping breakfast. To eat before taking metformin.", medication: "" }],
+    withoutBooking: [
+      {
+        daysAgo: 60,
+        issue: "Phoned: shaky before lunch.",
+        diagnosis:
+          "Likely low blood sugar after skipping breakfast. To eat before taking metformin.",
+        medication: "",
+      },
+    ],
   },
   {
-    name: "Kevin L.", born: "1971-11-02", allergies: "", conditions: "High blood pressure", medicines: "Amlodipine 5 mg, once a day",
+    name: "Kevin L.",
+    born: "1971-11-02",
+    allergies: "",
+    conditions: "High blood pressure",
+    medicines: "Amlodipine 5 mg, once a day",
     history: [
-      { daysAgo: 260, type: "Consultation", issue: "Headaches for three weeks.", diagnosis: "High blood pressure. 158/96, same on second reading.", medication: "Amlodipine 5 mg, once a day" },
-      { daysAgo: 200, type: "Follow-up", issue: "Blood pressure check.", diagnosis: "Well controlled, 136/84. No ankle swelling.", medication: "Amlodipine 5 mg, once a day, for three months" },
+      {
+        daysAgo: 260,
+        type: "Consultation",
+        issue: "Headaches for three weeks.",
+        diagnosis: "High blood pressure. 158/96, same on second reading.",
+        medication: "Amlodipine 5 mg, once a day",
+      },
+      {
+        daysAgo: 200,
+        type: "Follow-up",
+        issue: "Blood pressure check.",
+        diagnosis: "Well controlled, 136/84. No ankle swelling.",
+        medication: "Amlodipine 5 mg, once a day, for three months",
+      },
     ],
   },
   {
-    name: "Marie-Ange C.", born: "1958-02-27", allergies: "Aspirin", conditions: "Knee osteoarthritis, high cholesterol", medicines: "Atorvastatin 20 mg, at night",
+    name: "Marie-Ange C.",
+    born: "1958-02-27",
+    allergies: "Aspirin",
+    conditions: "Knee osteoarthritis, high cholesterol",
+    medicines: "Atorvastatin 20 mg, at night",
     history: [
-      { daysAgo: 300, type: "Consultation", issue: "Right knee pain on stairs.", diagnosis: "Knee osteoarthritis. No swelling. Referred for physiotherapy.", medication: "Paracetamol 1 g, when needed, up to three times a day" },
-      { daysAgo: 90, type: "Follow-up", issue: "Knee and cholesterol check.", diagnosis: "Knee better after eight sessions. Cholesterol on target.", medication: "Atorvastatin 20 mg, at night, for six months" },
+      {
+        daysAgo: 300,
+        type: "Consultation",
+        issue: "Right knee pain on stairs.",
+        diagnosis:
+          "Knee osteoarthritis. No swelling. Referred for physiotherapy.",
+        medication: "Paracetamol 1 g, when needed, up to three times a day",
+      },
+      {
+        daysAgo: 90,
+        type: "Follow-up",
+        issue: "Knee and cholesterol check.",
+        diagnosis: "Knee better after eight sessions. Cholesterol on target.",
+        medication: "Atorvastatin 20 mg, at night, for six months",
+      },
     ],
   },
-  { name: "Rajiv P.", born: "1990-08-19", allergies: "", conditions: "Asthma", medicines: "Salbutamol inhaler, when needed", history: [{ daysAgo: 180, type: "Consultation", issue: "Wheeze after a cold.", diagnosis: "Mild asthma flare. Inhaler technique corrected.", medication: "Salbutamol inhaler, two puffs when needed" }] },
+  {
+    name: "Rajiv P.",
+    born: "1990-08-19",
+    allergies: "",
+    conditions: "Asthma",
+    medicines: "Salbutamol inhaler, when needed",
+    history: [
+      {
+        daysAgo: 180,
+        type: "Consultation",
+        issue: "Wheeze after a cold.",
+        diagnosis: "Mild asthma flare. Inhaler technique corrected.",
+        medication: "Salbutamol inhaler, two puffs when needed",
+      },
+    ],
+  },
   { name: "Ashwin D.", born: "1979-01-08" },
   { name: "Lucie T.", born: "1996-06-30" },
   { name: "Yusuf M.", born: "1965-09-12", conditions: "Gout" },
   { name: "Devi N.", born: "1988-12-03" },
   { name: "Olivier R.", born: "1974-04-21" },
-  { name: "Jean-Noël F.", born: "1949-10-17", conditions: "High blood pressure", medicines: "Perindopril 4 mg, once a day" },
+  {
+    name: "Jean-Noël F.",
+    born: "1949-10-17",
+    conditions: "High blood pressure",
+    medicines: "Perindopril 4 mg, once a day",
+  },
   { name: "Nadia S.", born: "2001-03-09" },
   { name: "Vikram J.", born: "1983-07-25" },
   { name: "Christelle A.", born: "1992-01-31", allergies: "Shellfish" },
@@ -220,17 +304,46 @@ const CHILDREN: DemoPatient[] = [
 
 const SAMPLE_CONSULTATIONS: Record<VisitName, ConsultationDetails[]> = {
   Consultation: [
-    { issue: "Sore throat and runny nose for three days.", diagnosis: "Viral sore throat. No fever.", medication: "Paracetamol 1 g, three times a day, for three days" },
-    { issue: "Lower back pain after lifting.", diagnosis: "Muscle strain. No numbness or weakness.", medication: "Ibuprofen 400 mg, three times a day with food, for five days" },
-    { issue: "Heartburn after meals for a month.", diagnosis: "Acid reflux. No warning signs.", medication: "Omeprazole 20 mg, before breakfast, for four weeks" },
+    {
+      issue: "Sore throat and runny nose for three days.",
+      diagnosis: "Viral sore throat. No fever.",
+      medication: "Paracetamol 1 g, three times a day, for three days",
+    },
+    {
+      issue: "Lower back pain after lifting.",
+      diagnosis: "Muscle strain. No numbness or weakness.",
+      medication:
+        "Ibuprofen 400 mg, three times a day with food, for five days",
+    },
+    {
+      issue: "Heartburn after meals for a month.",
+      diagnosis: "Acid reflux. No warning signs.",
+      medication: "Omeprazole 20 mg, before breakfast, for four weeks",
+    },
   ],
   "Follow-up": [
-    { issue: "Check after treatment.", diagnosis: "Recovered. Examination normal.", medication: "" },
-    { issue: "Check after treatment.", diagnosis: "Improving slowly.", medication: "Same treatment for two more weeks" },
+    {
+      issue: "Check after treatment.",
+      diagnosis: "Recovered. Examination normal.",
+      medication: "",
+    },
+    {
+      issue: "Check after treatment.",
+      diagnosis: "Improving slowly.",
+      medication: "Same treatment for two more weeks",
+    },
   ],
   "Child consultation": [
-    { issue: "Mild fever since yesterday, drinking well.", diagnosis: "Viral fever. Ears and chest clear.", medication: "Paracetamol syrup by weight, every six hours if needed" },
-    { issue: "Cough at night for a week.", diagnosis: "Common cold. Chest clear.", medication: "" },
+    {
+      issue: "Mild fever since yesterday, drinking well.",
+      diagnosis: "Viral fever. Ears and chest clear.",
+      medication: "Paracetamol syrup by weight, every six hours if needed",
+    },
+    {
+      issue: "Cough at night for a week.",
+      diagnosis: "Common cold. Chest clear.",
+      medication: "",
+    },
   ],
 };
 
@@ -255,7 +368,7 @@ export function createDemoDiary(now: number): Diary {
   function addVisit(
     visit: Pick<
       Appointment,
-      "patientId" | "clinicId" | "startsAt" | "status"
+      "patientId" | "locationId" | "startsAt" | "status"
     >,
     visitType: DemoVisitType,
     details: ConsultationDetails | null,
@@ -270,12 +383,7 @@ export function createDemoDiary(now: number): Diary {
     appointments.push(appointment);
 
     if (details) {
-      addConsultation(
-        visit.patientId,
-        appointment.id,
-        visit.startsAt,
-        details,
-      );
+      addConsultation(visit.patientId, appointment.id, visit.startsAt, details);
     }
   }
 
@@ -309,7 +417,7 @@ export function createDemoDiary(now: number): Diary {
       addVisit(
         {
           patientId,
-          clinicId: BELLE_ROSE.id,
+          locationId: BELLE_ROSE.id,
           startsAt,
           status: "completed",
         },
@@ -373,7 +481,7 @@ export function createDemoDiary(now: number): Diary {
         addVisit(
           {
             patientId,
-            clinicId: findClinicAt(session, day, startsAt).id,
+            locationId: findLocationAt(session, day, startsAt).id,
             startsAt,
             status,
           },
@@ -404,7 +512,7 @@ export function createDemoDiary(now: number): Diary {
     const [usualStop] = stops;
     workingHours.push({
       id: takeId(),
-      clinicId: usualStop.clinic.id,
+      locationId: usualStop.location.id,
       weekday,
       start,
       end,
@@ -414,7 +522,7 @@ export function createDemoDiary(now: number): Diary {
 
   return {
     doctor: DOCTOR,
-    clinics: [BELLE_ROSE, PLATEAU, HARBOUR],
+    locations: [BELLE_ROSE, PLATEAU, HARBOUR],
     workingHours,
     visitTypes: VISIT_TYPES,
     timeOff: [],
@@ -425,18 +533,18 @@ export function createDemoDiary(now: number): Diary {
   };
 }
 
-function findClinicAt(
+function findLocationAt(
   session: DemoSession,
   day: string,
   time: number,
-): Clinic {
-  let [{ clinic }] = session.stops;
+): Location {
+  let [{ location }] = session.stops;
   for (const stop of session.stops) {
     if (toTime(day, stop.from) <= time) {
-      clinic = stop.clinic;
+      location = stop.location;
     }
   }
-  return clinic;
+  return location;
 }
 
 function createPatientRecord(demoPatient: DemoPatient, index: number): Patient {

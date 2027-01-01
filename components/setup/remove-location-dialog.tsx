@@ -12,40 +12,40 @@ import {
   createAlertDialogHandle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
-import { removeClinic } from "@/lib/diary/setup";
-import type { Clinic } from "@/lib/diary/types";
+import { removeLocation } from "@/lib/diary/setup";
+import type { Location } from "@/lib/diary/types";
 
-const dialogHandle = createAlertDialogHandle<Clinic>();
+const dialogHandle = createAlertDialogHandle<Location>();
 
-export function openRemoveClinicDialog(clinic: Clinic) {
-  dialogHandle.openWithPayload(clinic);
+export function openRemoveLocationDialog(location: Location) {
+  dialogHandle.openWithPayload(location);
 }
 
 /**
  * Setup renders this once, outside the list of locations. Removing a location
  * takes it out of the list, and would take the dialog with it.
  */
-export function RemoveClinicDialog() {
+export function RemoveLocationDialog() {
   return (
     <AlertDialog handle={dialogHandle}>
-      {({ payload: clinic }) =>
-        clinic ? <RemoveClinicContent clinic={clinic} /> : null
+      {({ payload: location }) =>
+        location ? <RemoveLocationContent location={location} /> : null
       }
     </AlertDialog>
   );
 }
 
-function RemoveClinicContent({ clinic }: { clinic: Clinic }) {
+function RemoveLocationContent({ location }: { location: Location }) {
   function handleRemove() {
     dialogHandle.close();
-    removeClinic(clinic.id);
-    toast.add({ title: `${clinic.name} removed`, type: "success" });
+    removeLocation(location.id);
+    toast.add({ title: `${location.name} removed`, type: "success" });
   }
 
   return (
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>Remove {clinic.name}?</AlertDialogTitle>
+        <AlertDialogTitle>Remove {location.name}?</AlertDialogTitle>
         <AlertDialogDescription>
           The working hours you usually spend there are removed too. Bookings
           stay in the calendar. Press one there to change its location.

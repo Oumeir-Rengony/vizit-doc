@@ -4,8 +4,8 @@ import { isTimeOfDay } from "./time";
 import type {
   ActionResult,
   Break,
-  Clinic,
   Doctor,
+  Location,
   WorkingHours,
 } from "./types";
 
@@ -56,58 +56,60 @@ export function saveProfile(doctor: Doctor): ActionResult {
   return { problem: null };
 }
 
-type ClinicDetails = Omit<Clinic, "id" | "isActive">;
+type LocationDetails = Omit<Location, "id" | "isActive">;
 
 /** Adds a location, or changes the one with the given ID. */
-export function saveClinic(
-  clinicId: number | null,
-  details: ClinicDetails,
+export function saveLocation(
+  locationId: number | null,
+  details: LocationDetails,
 ): ActionResult {
   const { name, shortName, address, area } = details;
   if (!name || !shortName || !address || !AREAS.includes(area)) {
     return { problem: PROBLEMS.location };
   }
 
-  const { clinics, nextId } = getDiary();
-  const isShortNameTaken = clinics.some(
-    (clinic) =>
-      clinic.isActive &&
-      clinic.id !== clinicId &&
-      clinic.shortName.toLowerCase() === shortName.toLowerCase(),
+  const { locations, nextId } = getDiary();
+  const isShortNameTaken = locations.some(
+    (location) =>
+      location.isActive &&
+      location.id !== locationId &&
+      location.shortName.toLowerCase() === shortName.toLowerCase(),
   );
   if (isShortNameTaken) return { problem: PROBLEMS.shortName };
 
-  if (clinicId === null) {
+  if (locationId === null) {
     updateDiary({
-      clinics: [...clinics, { ...details, id: nextId, isActive: true }],
+      locations: [...locations, { ...details, id: nextId, isActive: true }],
       nextId: nextId + 1,
     });
     return { problem: null };
   }
 
   updateDiary({
-    clinics: clinics.map((clinic) =>
-      clinic.id === clinicId ? { ...clinic, ...details } : clinic,
+    locations: locations.map((location) =>
+      location.id === locationId ? { ...location, ...details } : location,
     ),
   });
   return { problem: null };
 }
 
 /** Also removes the hours there. Bookings stay, and keep the name. */
-export function removeClinic(clinicId: number) {
-  const { clinics, workingHours } = getDiary();
+export function removeLocation(locationId: number) {
+  const { locations, workingHours } = getDiary();
 
   updateDiary({
-    clinics: clinics.map((clinic) =>
-      clinic.id === clinicId ? { ...clinic, isActive: false } : clinic,
+    locations: locations.map((location) =>
+      location.id === locationId ? { ...location, isActive: false } : location,
     ),
-    workingHours: workingHours.filter((hours) => hours.clinicId !== clinicId),
+    workingHours: workingHours.filter(
+      (hours) => hours.locationId !== locationId,
+    ),
   });
 }
 
 export type HoursDetails = Pick<
   WorkingHours,
-  "start" | "end" | "clinicId" | "breaks"
+  "start" | "end" | "locationId" | "breaks"
 >;
 
 /** Adds the same hours to each of the weekdays. */
@@ -208,7 +210,7 @@ export function findSameHours(
       candidate.id !== hours.id &&
       candidate.start === hours.start &&
       candidate.end === hours.end &&
-      candidate.clinicId === hours.clinicId &&
+      candidate.locationId === hours.locationId &&
       JSON.stringify(candidate.breaks) === JSON.stringify(hours.breaks),
   );
 }

@@ -23,8 +23,8 @@ import {
 } from "@/lib/diary/time";
 import type {
   Appointment,
-  Clinic,
   Consultation,
+  Location,
   Patient,
 } from "@/lib/diary/types";
 import { getVisitHref } from "@/lib/hrefs";
@@ -47,7 +47,7 @@ type VisitDetailsProps = {
   patient: Patient;
   /** Null when the booking has none. */
   visitTypeName: string | null;
-  clinic: Clinic;
+  location: Location;
   consultation: Consultation | null;
   timing: VisitTiming;
   today: string;
@@ -61,7 +61,7 @@ export function VisitDetails({
   appointment,
   patient,
   visitTypeName,
-  clinic,
+  location,
   consultation,
   timing,
   today,
@@ -120,7 +120,7 @@ export function VisitDetails({
 
       {/* Before the day of the visit there is nothing to write yet. */}
       {timing === "later_day" ? (
-        <VisitFacts patient={patient} clinic={clinic}>
+        <VisitFacts patient={patient} location={location}>
           {appointment.feeInRupees === null ? null : (
             <>
               <dt>Fee</dt>
@@ -133,7 +133,7 @@ export function VisitDetails({
           <VisitNotes
             appointment={appointment}
             patient={patient}
-            clinic={clinic}
+            location={location}
             consultation={consultation}
             status={status}
             timing={timing}

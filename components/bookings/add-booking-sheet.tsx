@@ -18,10 +18,10 @@ type AddBookingSheetProps = {
   /** The date that the form starts with. */
   day: string;
   /** The location it starts with. Null to suggest one. */
-  clinicId: number | null;
+  locationId: number | null;
 };
 
-export function AddBookingSheet({ day, clinicId }: AddBookingSheetProps) {
+export function AddBookingSheet({ day, locationId }: AddBookingSheetProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   function handleSave(form: FormData, details: BookingDetails): ActionResult {
@@ -51,7 +51,7 @@ export function AddBookingSheet({ day, clinicId }: AddBookingSheetProps) {
       >
         <BookingForm
           day={day}
-          clinicId={clinicId}
+          locationId={locationId}
           booking={null}
           submitLabel="Add booking"
           onSave={handleSave}

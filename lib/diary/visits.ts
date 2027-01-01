@@ -1,9 +1,9 @@
 import { addDays, toTime } from "./time";
 import type {
   Appointment,
-  Clinic,
   Consultation,
   Diary,
+  Location,
   Patient,
   VisitType,
 } from "./types";
@@ -14,7 +14,7 @@ export type Visit = {
   patient: Patient;
   /** Null when the booking has none. */
   visitType: VisitType | null;
-  clinic: Clinic;
+  location: Location;
   consultation: Consultation | null;
 };
 
@@ -60,17 +60,17 @@ function toVisits(diary: Diary, appointments: Appointment[]): Visit[] {
       diary.visitTypes.find(
         (candidate) => candidate.id === appointment.visitTypeId,
       ) ?? null;
-    const clinic = diary.clinics.find(
-      (candidate) => candidate.id === appointment.clinicId,
+    const location = diary.locations.find(
+      (candidate) => candidate.id === appointment.locationId,
     );
     const isVisitTypeMissing =
       appointment.visitTypeId !== null && visitType === null;
-    if (!patient || !clinic || isVisitTypeMissing) {
+    if (!patient || !location || isVisitTypeMissing) {
       throw new Error(`Booking ${appointment.id} points to a missing record.`);
     }
 
     const consultation = consultationsByAppointment.get(appointment.id) ?? null;
-    visits.push({ appointment, patient, visitType, clinic, consultation });
+    visits.push({ appointment, patient, visitType, location, consultation });
   }
 
   return visits.toSorted(
@@ -86,7 +86,10 @@ export type SeenDates = {
 const NOT_SEEN: SeenDates = { lastSeenAt: null, nextVisitAt: null };
 
 /** When each patient was last seen and is next booked, by patient ID. */
-export function getSeenDates(diary: Diary, now: number): Map<number, SeenDates> {
+export function getSeenDates(
+  diary: Diary,
+  now: number,
+): Map<number, SeenDates> {
   const datesByPatient = new Map<number, SeenDates>();
 
   function recordLastSeen(patientId: number, seenAt: number) {

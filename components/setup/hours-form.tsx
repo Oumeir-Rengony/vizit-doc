@@ -23,13 +23,13 @@ import type { HoursDetails } from "@/lib/diary/setup";
 import type {
   ActionResult,
   Break,
-  Clinic,
+  Location,
   WorkingHours,
 } from "@/lib/diary/types";
 
 type HoursFormProps = {
   /** The locations to choose from. Never empty. */
-  clinics: Clinic[];
+  locations: Location[];
   /** What the form starts with. Null for new hours. */
   hours: WorkingHours | null;
   submitLabel: string;
@@ -43,7 +43,7 @@ type BreakRow = Break & { key: number };
 
 /** Shared by adding and editing weekly hours. */
 export function HoursForm({
-  clinics,
+  locations,
   hours,
   submitLabel,
   children,
@@ -75,7 +75,7 @@ export function HoursForm({
     const result = onSave(form, {
       start: getText(form, "start"),
       end: getText(form, "end"),
-      clinicId: getInteger(form, "clinic") ?? clinics[0].id,
+      locationId: getInteger(form, "location") ?? locations[0].id,
       breaks: breakRows.map(({ key }) => ({
         start: getText(form, `break-start-${key}`),
         end: getText(form, `break-end-${key}`),
@@ -108,16 +108,16 @@ export function HoursForm({
           </Field>
         </div>
         <Field>
-          <FieldLabel htmlFor="hours-clinic">Usual location</FieldLabel>
+          <FieldLabel htmlFor="hours-location">Usual location</FieldLabel>
           <NativeSelect
-            id="hours-clinic"
-            name="clinic"
+            id="hours-location"
+            name="location"
             className="w-full"
-            defaultValue={hours?.clinicId}
+            defaultValue={hours?.locationId}
           >
-            {clinics.map((clinic) => (
-              <NativeSelectOption key={clinic.id} value={clinic.id}>
-                {clinic.name}
+            {locations.map((location) => (
+              <NativeSelectOption key={location.id} value={location.id}>
+                {location.name}
               </NativeSelectOption>
             ))}
           </NativeSelect>
