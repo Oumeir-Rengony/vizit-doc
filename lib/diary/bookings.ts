@@ -1,4 +1,5 @@
 import { findFeeProblem } from "./fee";
+import { findSameName } from "./patient-names";
 import { cleanPhone } from "./phone";
 import {
   describeBreaks,
@@ -34,6 +35,8 @@ export type NewBooking = BookingDetails & {
   knownPatientId: number | null;
   name: string;
   phone: string;
+  /** True when the doctor said that this is not the patient with that name. */
+  isSomeoneElse: boolean;
 };
 
 const PROBLEMS = {
@@ -41,6 +44,10 @@ const PROBLEMS = {
   closed:
     "This booking can no longer be changed, because the patient arrived or the day is over.",
   phone: "Enter a valid mobile number, such as 5712 3456.",
+  sameName:
+    "You already have a patient with that name. Pick them, or say that this is someone else.",
+  samePatient:
+    "You already have a patient with that name and number. Pick them, or change the number.",
   past: "That date has passed. Pick today or later.",
   overlap: "That time overlaps another booking. Pick a different time.",
   blocked:
@@ -56,7 +63,7 @@ const PROBLEMS = {
 
 export function addBooking(booking: NewBooking): ActionResult {
   const diary = getDiary();
-  const { day, start, end, clinicId, knownPatientId } = booking;
+  const { day, start, end, clinicId, knownPatientId, isSomeoneElse } = booking;
 
   if (!isDay(day) || !isTimeOfDay(start) || !isTimeOfDay(end)) {
     return { problem: PROBLEMS.fields };
@@ -69,10 +76,20 @@ export function addBooking(booking: NewBooking): ActionResult {
   if (feeProblem !== null) return { problem: feeProblem };
 
   const phone = cleanPhone(booking.phone);
+  const existingPatient = findPatient(diary.patients, booking.name, phone);
   if (knownPatientId === null) {
     const isPhoneMissing = booking.phone === "";
     if (!booking.name) return { problem: PROBLEMS.fields };
     if (!isPhoneMissing && phone === null) return { problem: PROBLEMS.phone };
+
+    // A second record would split the history, and hide known allergies.
+    const hasSameName = findSameName(diary.patients, booking.name).length > 0;
+    if (existingPatient && isSomeoneElse) {
+      return { problem: PROBLEMS.samePatient };
+    }
+    if (!existingPatient && hasSameName && !isSomeoneElse) {
+      return { problem: PROBLEMS.sameName };
+    }
   }
 
   const timeProblem = findTimeProblem(booking, diary.appointments);
@@ -81,7 +98,6 @@ export function addBooking(booking: NewBooking): ActionResult {
   let { patients, nextId } = diary;
   let patientId = knownPatientId;
   if (patientId === null) {
-    const existingPatient = findPatient(patients, booking.name, phone);
     if (existingPatient) {
       patientId = existingPatient.id;
     } else {

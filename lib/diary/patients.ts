@@ -1,5 +1,6 @@
 import { createPatient, findPatient } from "./bookings";
 import { findFeeProblem } from "./fee";
+import { simplifyName } from "./patient-names";
 import { cleanPhone } from "./phone";
 import { canWriteDetails, getVisitTiming } from "./status";
 import { getDiary, updateDiary } from "./store";
@@ -31,26 +32,18 @@ const PROBLEMS = {
   dayIsOver: "A consultation can only be changed on the day it was written.",
 };
 
-/** Lower case and without accents, so that "noel" finds "Jean-Noël". */
-function simplify(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
 /** Finds patients by part of their name or number, in order of name. */
 export function searchPatients(patients: Patient[], search: string): Patient[] {
-  const name = simplify(search.trim());
+  const name = simplifyName(search.trim());
   const digits = search.replace(/\D/g, "");
 
   const matches = patients.filter((patient) => {
-    const matchesName = simplify(patient.name).includes(name);
+    const matchesName = simplifyName(patient.name).includes(name);
     const matchesPhone = digits !== "" && patient.phone.includes(digits);
     return matchesName || matchesPhone;
   });
   return matches.toSorted((first, second) =>
-    simplify(first.name).localeCompare(simplify(second.name)),
+    simplifyName(first.name).localeCompare(simplifyName(second.name)),
   );
 }
 

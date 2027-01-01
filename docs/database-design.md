@@ -156,6 +156,19 @@ A consultation has an `appointment_id` or a `seen_at`, never both. With a bookin
 
 There is at most one consultation per booking, and it must be for the same patient as the booking.
 
+### A visit left as arrived counts as finished
+
+When a day ends, nobody is waiting any more. The app then shows a visit that is still `arrived` as finished, but the row keeps `arrived`, because nothing runs at midnight to change it. `getCurrentStatus` does this in the app.
+
+Every query that counts or lists finished visits has to do the same, or it misses them. A visit is finished when its status is `completed`, or when it is `arrived` and its day, in Mauritius time, is over:
+
+```sql
+WHERE status = 'completed'
+   OR (status = 'arrived'
+       AND (starts_at AT TIME ZONE 'Indian/Mauritius')::date
+         < (now() AT TIME ZONE 'Indian/Mauritius')::date)
+```
+
 ### Allergies have three states in one column
 
 A doctor about to prescribe needs to know whether a blank means "none" or "nobody asked".
@@ -194,6 +207,7 @@ The database can't check these, or can't check them simply:
 | A booking can only be edited until the patient arrives or the day is over | `canEditBooking` |
 | A booking needs an active location, or the removed one it already had | `addBooking`, `changeBooking` |
 | A new booking needs a visit type, if there are any to choose from | `BookingForm` only |
+| A booking for a new patient with a name that another patient has needs the doctor to say that it is someone else | `addBooking` |
 | A status can only change in certain ways. After the day of the visit, an open one can only be closed | `getAllowedChanges` |
 | The consultation and final fee of a booking can only change on its day, while the patient is marked as arrived | `canWriteDetails` |
 | A consultation without a booking can only change on the day it was written | `isWrittenEarlier` |

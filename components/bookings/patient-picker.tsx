@@ -3,8 +3,10 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { findSameName } from "@/lib/diary/patient-names";
 import { searchPatients } from "@/lib/diary/patients";
 import { useDiary } from "@/lib/diary/store";
 import { formatDate } from "@/lib/diary/time";
@@ -12,6 +14,8 @@ import type { Patient } from "@/lib/diary/types";
 
 const SHORTEST_SEARCH = 2;
 const SUGGESTION_LIMIT = 5;
+const UNANSWERED_QUESTION =
+  "Pick the patient above, or tick this if it is someone else.";
 
 /** Who a booking is for: a patient with a record, or a new name and number. */
 export function PatientPicker() {
@@ -21,10 +25,17 @@ export function PatientPicker() {
   const [patients] = useState(diary.patients);
   const [search, setSearch] = useState("");
   const [pickedPatient, setPickedPatient] = useState<Patient | null>(null);
+  const [isSomeoneElse, setIsSomeoneElse] = useState(false);
+
+  // The answer was about the earlier name.
+  function handleSearchChange(newSearch: string) {
+    setSearch(newSearch);
+    setIsSomeoneElse(false);
+  }
 
   function removePickedPatient() {
     setPickedPatient(null);
-    setSearch("");
+    handleSearchChange("");
   }
 
   if (pickedPatient) {
@@ -50,7 +61,11 @@ export function PatientPicker() {
 
   const isSearching = search.trim().length >= SHORTEST_SEARCH;
   const matches = isSearching ? searchPatients(patients, search) : [];
-  const suggestions = matches.slice(0, SUGGESTION_LIMIT);
+  const sameNamePatients = findSameName(patients, search);
+  const isNameTaken = sameNamePatients.length > 0;
+  const suggestions = isNameTaken
+    ? sameNamePatients
+    : matches.slice(0, SUGGESTION_LIMIT);
 
   return (
     <FieldGroup>
@@ -63,14 +78,20 @@ export function PatientPicker() {
           maxLength={80}
           autoComplete="off"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => handleSearchChange(event.target.value)}
         />
         <div role="status">
           {suggestions.length > 0 ? (
             <>
-              <p className="mb-2 text-sm text-muted-foreground">
-                Already a patient? Pick them to keep their history together.
-              </p>
+              {isNameTaken ? (
+                <p className="mb-2 font-semibold">
+                  Is this the same {sameNamePatients[0].name}?
+                </p>
+              ) : (
+                <p className="mb-2 text-sm text-muted-foreground">
+                  Already a patient? Pick them to keep their history together.
+                </p>
+              )}
               <ul className="flex flex-col gap-1.5">
                 {suggestions.map((patient) => (
                   <PatientSuggestion
@@ -83,6 +104,27 @@ export function PatientPicker() {
             </>
           ) : null}
         </div>
+        {isNameTaken ? (
+          <FieldLabel htmlFor="booking-someone-else">
+            {/* Relative, so that the message of the browser points here. */}
+            <Field orientation="horizontal" className="relative">
+              <Checkbox
+                id="booking-someone-else"
+                name="someone-else"
+                value="yes"
+                checked={isSomeoneElse}
+                onCheckedChange={setIsSomeoneElse}
+                // The browser points at the question until it is answered.
+                inputRef={(input) => {
+                  input?.setCustomValidity(
+                    isSomeoneElse ? "" : UNANSWERED_QUESTION,
+                  );
+                }}
+              />
+              No, this is someone else
+            </Field>
+          </FieldLabel>
+        ) : null}
       </Field>
       <Field>
         <FieldLabel htmlFor="booking-phone">

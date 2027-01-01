@@ -30,6 +30,7 @@ export function AddBookingSheet({ day, clinicId }: AddBookingSheetProps) {
       knownPatientId: getInteger(form, "patient"),
       name: getText(form, "name", 80),
       phone: getText(form, "phone"),
+      isSomeoneElse: getText(form, "someone-else") === "yes",
     });
     if (result.problem === null) {
       setIsOpen(false);
