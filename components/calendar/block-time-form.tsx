@@ -2,8 +2,10 @@
 
 import { type FormEvent, useState } from "react";
 
+import { DatePicker } from "@/components/app/date-picker";
 import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
+import { TimePicker } from "@/components/app/time-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -48,12 +50,10 @@ export function BlockTimeForm({
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="block-day">Date</FieldLabel>
-          <Input
+          <DatePicker
             id="block-day"
             name="day"
-            type="date"
             min={today}
-            required
             // The calendar can be open on a past date, which cannot be blocked.
             defaultValue={day < today ? today : day}
           />
@@ -61,21 +61,17 @@ export function BlockTimeForm({
         <div className="grid grid-cols-2 gap-3">
           <Field>
             <FieldLabel htmlFor="block-start">From</FieldLabel>
-            <Input
+            <TimePicker
               id="block-start"
               name="start"
-              type="time"
-              required
               defaultValue={block ? getTimeOfDay(block.startsAt) : ""}
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="block-end">To</FieldLabel>
-            <Input
+            <TimePicker
               id="block-end"
               name="end"
-              type="time"
-              required
               defaultValue={block ? getTimeOfDay(block.endsAt) : ""}
             />
           </Field>

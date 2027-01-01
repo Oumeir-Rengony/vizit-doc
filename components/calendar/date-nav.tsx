@@ -3,18 +3,11 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
+import { DayCalendarPopup } from "@/components/app/day-calendar-popup";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { getText } from "@/lib/diary/form";
-import { isDay } from "@/lib/diary/time";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 type DateNavProps = {
@@ -111,25 +104,22 @@ export function DateNav({
       >
         Today
       </Link>
-      <DatePicker day={day} getHref={getHref} />
+      <DateJump day={day} getHref={getHref} />
     </div>
   );
 }
 
-type DatePickerProps = {
+type DateJumpProps = {
   day: string;
   getHref: (day: string) => string;
 };
 
-function DatePicker({ day, getHref }: DatePickerProps) {
+/** Goes straight to the picked date. */
+function DateJump({ day, getHref }: DateJumpProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const pickedDay = getText(new FormData(event.currentTarget), "day");
-    if (!isDay(pickedDay)) return;
-
+  function handlePick(pickedDay: string) {
     setIsOpen(false);
     router.push(getHref(pickedDay), { scroll: false });
   }
@@ -139,21 +129,7 @@ function DatePicker({ day, getHref }: DatePickerProps) {
       <PopoverTrigger render={<Button variant="outline" />}>
         Pick a date
       </PopoverTrigger>
-      <PopoverContent align="end" aria-label="Pick a date" className="p-4">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <Field>
-            <FieldLabel htmlFor="go-to-day">Date</FieldLabel>
-            <Input
-              id="go-to-day"
-              name="day"
-              type="date"
-              required
-              defaultValue={day}
-            />
-          </Field>
-          <Button type="submit">Go to date</Button>
-        </form>
-      </PopoverContent>
+      <DayCalendarPopup align="end" day={day} onPick={handlePick} />
     </Popover>
   );
 }

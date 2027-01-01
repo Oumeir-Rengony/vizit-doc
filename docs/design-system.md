@@ -66,6 +66,7 @@ The base size is 17px. Nothing goes below 14px.
 ## Controls and layout
 
 - Buttons and inputs are at least 40px high, so they work on a phone or tablet.
+- Pick dates and times with `DatePicker` and `TimePicker`, never with the date and time inputs of the browser, which look different on every device. A time can also be typed, such as 930.
 - One filled button per group, for the most likely next step. The rest are outlined or plain.
 - The calendar is the first page. There is no separate home page, because a second list of today's bookings is a second way to do the same work. What a doctor needs at a glance is the summary of today above the calendar.
 - On a phone the calendar shows one day at a time, and an hour is taller so that a booking is easier to press. From 48rem up it shows the week. The bookings and their details work the same in both.

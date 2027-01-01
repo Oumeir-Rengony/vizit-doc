@@ -52,6 +52,35 @@ export function isTimeOfDay(text: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(text);
 }
 
+/**
+ * The digits of a time that is being typed, with two for the hour. Both "9:3"
+ * and "93" give "093", because there is no hour 93.
+ */
+function getTypedDigits(text: string): string {
+  const [hours, minutes] = text.trim().split(/[:.h]/i);
+  if (minutes !== undefined) {
+    return hours.padStart(2, "0") + minutes;
+  }
+
+  // "1" and "2" can still become 10 to 23, but "3" to "9" cannot.
+  const isWholeHour = /^[3-9]$/.test(hours);
+  const startsWithShortHour = Number(hours.slice(0, 2)) > 23;
+  return isWholeHour || startsWithShortHour ? `0${hours}` : hours;
+}
+
+/** Such as "09:30" for "930", "9:30" or "9h30". Null when it is unclear. */
+export function parseTypedTime(text: string): string | null {
+  const digits = getTypedDigits(text);
+  const fourDigits = digits.length === 2 ? `${digits}00` : digits;
+  const timeOfDay = `${fourDigits.slice(0, 2)}:${fourDigits.slice(2)}`;
+  return isTimeOfDay(timeOfDay) ? timeOfDay : null;
+}
+
+/** Whether the text can be the start of the time, such as "17" of "17:30". */
+export function isStartOfTime(text: string, timeOfDay: string): boolean {
+  return timeOfDay.replace(":", "").startsWith(getTypedDigits(text));
+}
+
 /** Minutes since midnight, for a time such as "08:30". */
 export function toMinutes(timeOfDay: string): number {
   const [hours, minutes] = timeOfDay.split(":").map(Number);

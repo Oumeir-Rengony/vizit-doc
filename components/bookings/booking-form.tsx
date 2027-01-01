@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
 
+import { DatePicker } from "@/components/app/date-picker";
 import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
+import { TimePicker } from "@/components/app/time-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -139,7 +141,6 @@ export function BookingForm({
     );
   }
 
-  // The date and times are empty while the doctor is still typing them.
   const hasTime = isDay(day) && isTimeOfDay(start);
   const startsAt = hasTime ? toTime(day, start) : now;
   const hasEnd = hasTime && isTimeOfDay(end) && end > start;
@@ -331,39 +332,30 @@ export function BookingForm({
         )}
         <Field>
           <FieldLabel htmlFor="booking-day">Date</FieldLabel>
-          <Input
+          <DatePicker
             id="booking-day"
-            name="day"
-            type="date"
             min={today}
-            required
             value={day}
-            onChange={(event) => handleDayChange(event.target.value)}
+            onValueChange={handleDayChange}
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field>
             <FieldLabel htmlFor="booking-start">Start time</FieldLabel>
-            <Input
+            <TimePicker
               id="booking-start"
-              name="start"
-              type="time"
-              step={300}
-              required
+              onlyFiveMinuteSteps
               value={start}
-              onChange={(event) => handleStartChange(event.target.value)}
+              onValueChange={handleStartChange}
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="booking-end">End time</FieldLabel>
-            <Input
+            <TimePicker
               id="booking-end"
-              name="end"
-              type="time"
-              step={300}
-              required
+              onlyFiveMinuteSteps
               value={end}
-              onChange={(event) => handleEndChange(event.target.value)}
+              onValueChange={handleEndChange}
             />
           </Field>
         </div>

@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 
 import { DemoNotice } from "@/components/app/demo-notice";
 import { FormProblem } from "@/components/app/form-problem";
+import { TimePicker } from "@/components/app/time-picker";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -91,21 +92,17 @@ export function HoursForm({
         <div className="grid grid-cols-2 gap-3">
           <Field>
             <FieldLabel htmlFor="hours-start">From</FieldLabel>
-            <Input
+            <TimePicker
               id="hours-start"
               name="start"
-              type="time"
-              required
               defaultValue={hours?.start ?? "09:00"}
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="hours-end">To</FieldLabel>
-            <Input
+            <TimePicker
               id="hours-end"
               name="end"
-              type="time"
-              required
               defaultValue={hours?.end ?? "16:00"}
             />
           </Field>
@@ -166,23 +163,17 @@ function BreakFields({ row, number, onRemove }: BreakFieldsProps) {
       <div className="grid grid-cols-2 gap-3">
         <Field>
           <FieldLabel htmlFor={`break-start-${key}`}>Break from</FieldLabel>
-          <Input
+          <TimePicker
             id={`break-start-${key}`}
             name={`break-start-${key}`}
-            type="time"
-            required
-            className="bg-card"
             defaultValue={start}
           />
         </Field>
         <Field>
           <FieldLabel htmlFor={`break-end-${key}`}>Break to</FieldLabel>
-          <Input
+          <TimePicker
             id={`break-end-${key}`}
             name={`break-end-${key}`}
-            type="time"
-            required
-            className="bg-card"
             defaultValue={end}
           />
         </Field>
