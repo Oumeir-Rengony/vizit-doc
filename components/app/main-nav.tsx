@@ -2,7 +2,6 @@
 
 import {
   CalendarDaysIcon,
-  HouseIcon,
   type LucideIcon,
   SettingsIcon,
   UsersIcon,
@@ -18,8 +17,7 @@ import { WhatsAppIcon } from "./whatsapp-icon";
 type Screen = { href: string; label: string; Icon: LucideIcon };
 
 const SCREENS: Screen[] = [
-  { href: "/", label: "Home", Icon: HouseIcon },
-  { href: "/calendar", label: "Calendar", Icon: CalendarDaysIcon },
+  { href: "/", label: "Calendar", Icon: CalendarDaysIcon },
   { href: "/patients", label: "Patients", Icon: UsersIcon },
   { href: "/setup", label: "Setup", Icon: SettingsIcon },
 ];
@@ -33,7 +31,7 @@ export function MainNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:static lg:border-0 lg:pb-0"
     >
-      <ul className="grid grid-cols-5 gap-1 p-1 lg:grid-cols-1 lg:p-0">
+      <ul className="grid grid-cols-4 gap-1 p-1 lg:grid-cols-1 lg:p-0">
         {SCREENS.map(({ href, label, Icon }) => {
           // A page inside a screen, such as one patient, belongs to that screen.
           const isCurrent =

@@ -31,7 +31,7 @@ type DateNavProps = {
   getHref: (day: string) => string;
 };
 
-/** Previous, next, today and date picker, shared by the week and day screens. */
+/** Previous, next, today and date picker. */
 export function DateNav({
   period,
   title,

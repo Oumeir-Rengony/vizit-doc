@@ -1,26 +1,22 @@
-import Link from "next/link";
-
 import type { Session } from "@/lib/diary/schedule";
 import { getVisitTiming } from "@/lib/diary/status";
-import { addDays, formatDay, getDay, getTimeOfDay } from "@/lib/diary/time";
+import { formatDay, getDay, getTimeOfDay } from "@/lib/diary/time";
 import type { Break, Clinic, TimeOff } from "@/lib/diary/types";
 import type { Visit } from "@/lib/diary/visits";
-import { getDayHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
 
 import { CalendarBlockedTime } from "./calendar-blocked-time";
 import {
   CALENDAR_HEIGHT,
   FIRST_HOUR,
-  getOffset,
+  getHeightOfHours,
+  getHoursFromTop,
   getPosition,
   getPositionOfTimes,
-  HOUR_HEIGHT,
   LAST_HOUR,
+  SCALE_CLASSES,
 } from "./calendar-scale";
 import { CalendarVisit } from "./calendar-visit";
-
-const DAY_NUMBERS = [0, 1, 2, 3, 4, 5, 6];
 
 // Every hour except the first and last, which are the edges of the calendar.
 const LABELLED_HOURS = Array.from(
@@ -28,10 +24,11 @@ const LABELLED_HOURS = Array.from(
   (_, index) => FIRST_HOUR + index + 1,
 );
 
-type WeekGridProps = {
-  monday: string;
+type CalendarGridProps = {
+  /** One day, or the seven days of a week. */
+  days: string[];
   visits: Visit[];
-  /** When the doctor works on each day of the week, starting on Monday. */
+  /** When the doctor works on each of the days. */
   sessionsByDay: Session[][];
   /** Null when every location is shown. */
   selectedClinicId: number | null;
@@ -41,34 +38,41 @@ type WeekGridProps = {
   now: number;
 };
 
-export function WeekGrid({
-  monday,
+export function CalendarGrid({
+  days,
   visits,
   sessionsByDay,
   selectedClinicId,
   showsLocations,
   timeOff,
   now,
-}: WeekGridProps) {
+}: CalendarGridProps) {
   const today = getDay(now);
-  const days = DAY_NUMBERS.map((dayNumber) => addDays(monday, dayNumber));
+  const isWeek = days.length > 1;
 
   return (
     // Focusable, so that keyboard users can scroll it on a small screen.
     <div
       role="region"
-      aria-label="Week calendar"
+      aria-label={isWeek ? "Week calendar" : "Day calendar"}
       tabIndex={0}
       className="overflow-x-auto rounded-xl border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring"
     >
-      <div className="grid min-w-[60rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
+      <div
+        className={cn(
+          "grid",
+          SCALE_CLASSES,
+          isWeek
+            ? "min-w-[60rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]"
+            : "grid-cols-[3.5rem_minmax(0,1fr)]",
+        )}
+      >
         <div className="sticky left-0 z-20 border-b bg-card" />
         {days.map((day, index) => (
           <DayHeading
             key={day}
             day={day}
             isToday={day === today}
-            selectedClinicId={selectedClinicId}
             locations={
               showsLocations
                 ? describeLocations(
@@ -116,27 +120,17 @@ function describeLocations(visits: Visit[], sessions: Session[]): string {
 type DayHeadingProps = {
   day: string;
   isToday: boolean;
-  selectedClinicId: number | null;
   /** Null when there is only one location. */
   locations: string | null;
 };
 
-/** The date, and where the doctor is that day. Opens the day. */
-function DayHeading({
-  day,
-  isToday,
-  selectedClinicId,
-  locations,
-}: DayHeadingProps) {
+/** The date, and where the doctor is that day. */
+function DayHeading({ day, isToday, locations }: DayHeadingProps) {
   return (
-    <Link
-      href={getDayHref(day, selectedClinicId)}
-      className={cn(
-        "group border-b border-l px-2 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-        isToday && "bg-accent",
-      )}
+    <div
+      className={cn("border-b border-l px-2 py-2.5", isToday && "bg-accent")}
     >
-      <span className="block font-semibold underline underline-offset-4 group-hover:decoration-2">
+      <span className="block font-semibold">
         {formatDay(day, { weekday: "short", day: "numeric", month: "short" })}
       </span>
       {locations ? (
@@ -144,7 +138,7 @@ function DayHeading({
           {locations}
         </span>
       ) : null}
-    </Link>
+    </div>
   );
 }
 
@@ -158,7 +152,7 @@ function HourLabels() {
         <span
           key={hour}
           className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
-          style={{ top: (hour - FIRST_HOUR) * HOUR_HEIGHT }}
+          style={{ top: getHeightOfHours(hour - FIRST_HOUR) }}
         >
           {hour}:00
         </span>
@@ -207,7 +201,7 @@ function DayColumn({
           key={hour}
           aria-hidden
           className="absolute inset-x-0 border-t"
-          style={{ top: (hour - FIRST_HOUR) * HOUR_HEIGHT }}
+          style={{ top: getHeightOfHours(hour - FIRST_HOUR) }}
         />
       ))}
       {sessions.map((session) => (
@@ -252,7 +246,7 @@ function SessionBreaks({ breaks }: { breaks: Break[] }) {
   return breaks.map(({ start, end, note }) => (
     <p
       key={start}
-      className="absolute inset-x-0 overflow-hidden bg-closed px-2 text-xs text-muted-foreground"
+      className="absolute inset-x-0 overflow-hidden bg-closed px-2 text-sm md:text-xs text-muted-foreground"
       style={getPosition(start, end)}
     >
       {note || "Break"}
@@ -266,7 +260,7 @@ type BusyTimeProps = { startsAt: number; endsAt: number; clinic: Clinic };
 function BusyTime({ startsAt, endsAt, clinic }: BusyTimeProps) {
   return (
     <p
-      className="absolute inset-x-1 flex items-start justify-between rounded-sm bg-elsewhere px-1 text-xs leading-[1.125rem] text-elsewhere-foreground outline -outline-offset-1 outline-elsewhere-border"
+      className="absolute inset-x-1 flex items-start justify-between rounded-sm bg-elsewhere px-1 text-sm leading-[1.5rem] md:text-xs md:leading-[1.125rem] text-elsewhere-foreground outline -outline-offset-1 outline-elsewhere-border"
       style={getPositionOfTimes(startsAt, endsAt)}
     >
       <span>
@@ -281,15 +275,15 @@ function BusyTime({ startsAt, endsAt, clinic }: BusyTimeProps) {
 }
 
 function NowLine({ now }: { now: number }) {
-  const offset = getOffset(getTimeOfDay(now));
-  const isInView = offset > 0 && offset < CALENDAR_HEIGHT;
+  const hoursFromTop = getHoursFromTop(getTimeOfDay(now));
+  const isInView = hoursFromTop > 0 && hoursFromTop < LAST_HOUR - FIRST_HOUR;
   if (!isInView) return null;
 
   return (
     <div
       aria-hidden
       className="pointer-events-none absolute inset-x-0 h-1 -translate-y-1/2 bg-waiting ring-1 ring-foreground/40"
-      style={{ top: offset }}
+      style={{ top: getHeightOfHours(hoursFromTop) }}
     />
   );
 }

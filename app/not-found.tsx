@@ -10,9 +10,9 @@ export default function NotFound() {
   return (
     <div className="flex flex-col items-start gap-4">
       <h1 className="type-title">This page does not exist</h1>
-      <p>Check the address, or start again from today&apos;s patients.</p>
+      <p>Check the address, or start again from the calendar.</p>
       <Link href="/" className={cn(buttonVariants())}>
-        Go to Home
+        Go to the calendar
       </Link>
     </div>
   );

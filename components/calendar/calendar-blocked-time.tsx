@@ -18,7 +18,7 @@ type CalendarBlockedTimeProps = {
   today: string;
 };
 
-/** Blocked time in the week. Pressing it opens the actions beside it. */
+/** Blocked time in the calendar. Pressing it opens the actions beside it. */
 export function CalendarBlockedTime({
   block,
   today,
@@ -29,7 +29,7 @@ export function CalendarBlockedTime({
   return (
     <Popover>
       <PopoverTrigger
-        className="blocked-stripes absolute inset-x-0 flex cursor-pointer items-start overflow-hidden px-2 text-left text-xs outline-none hover:underline focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring data-popup-open:z-10 data-popup-open:ring-3 data-popup-open:ring-foreground"
+        className="blocked-stripes absolute inset-x-0 flex cursor-pointer items-start overflow-hidden px-2 text-left text-sm md:text-xs outline-none hover:underline focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring data-popup-open:z-10 data-popup-open:ring-3 data-popup-open:ring-foreground"
         style={getPositionOfTimes(startsAt, endsAt)}
       >
         {reason || "Blocked"}

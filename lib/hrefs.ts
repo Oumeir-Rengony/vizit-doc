@@ -10,12 +10,8 @@ export function getVisitHref(patientId: number, appointmentId: number): string {
 }
 
 /** `clinicId` is the location that the calendar is filtered to, or null for all. */
-export function getWeekHref(day: string, clinicId: number | null): string {
-  return `/calendar?day=${day}${getLocationQuery(clinicId)}`;
-}
-
-export function getDayHref(day: string, clinicId: number | null): string {
-  return `/calendar/day?day=${day}${getLocationQuery(clinicId)}`;
+export function getCalendarHref(day: string, clinicId: number | null): string {
+  return `/?day=${day}${getLocationQuery(clinicId)}`;
 }
 
 function getLocationQuery(clinicId: number | null): string {

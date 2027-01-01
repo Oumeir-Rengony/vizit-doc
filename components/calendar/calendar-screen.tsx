@@ -20,18 +20,24 @@ import {
 } from "@/lib/diary/time";
 import type { TimeOff } from "@/lib/diary/types";
 import { getVisits } from "@/lib/diary/visits";
-import { getWeekHref } from "@/lib/hrefs";
+import { getCalendarHref } from "@/lib/hrefs";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 import { BlockedTimeActions } from "./blocked-time-actions";
 import { BlockTimeSheet } from "./block-time-sheet";
+import { CalendarGrid } from "./calendar-grid";
 import { DateNav } from "./date-nav";
 import { EditBlockedTimeSheet } from "./edit-blocked-time-sheet";
 import { findSelectedClinic, LocationFilter } from "./location-filter";
-import { WeekGrid } from "./week-grid";
+import { TodaySummary } from "./today-summary";
 
 const DAY_NUMBERS = [0, 1, 2, 3, 4, 5, 6];
 
-export function WeekScreen() {
+/**
+ * The first page, and the one place to see and change bookings. A phone has no
+ * room for a week, so it shows one day at a time.
+ */
+export function CalendarScreen() {
   const searchParams = useSearchParams();
   const diary = useDiary();
   const now = useNow();
@@ -39,42 +45,58 @@ export function WeekScreen() {
   const today = getDay(now);
   const requestedDay = searchParams.get("day");
   const day = isDay(requestedDay) ? requestedDay : today;
+  const isPhone = useMediaQuery("(width < 48rem)");
   const monday = getMonday(day);
-  const sunday = addDays(monday, 6);
+  const days = isPhone
+    ? [day]
+    : DAY_NUMBERS.map((dayNumber) => addDays(monday, dayNumber));
+  const firstDay = days[0];
+  const lastDay = days[days.length - 1];
 
   const selectedClinic = findSelectedClinic(
     diary.clinics,
     searchParams.get("location"),
   );
   const selectedClinicId = selectedClinic ? selectedClinic.id : null;
-  const sessionsByDay = DAY_NUMBERS.map((dayNumber) =>
-    getSessions(diary, addDays(monday, dayNumber)),
-  );
+  const showsLocations = diary.clinics.length > 1;
+  const sessionsByDay = days.map((shownDay) => getSessions(diary, shownDay));
 
-  const visits = getVisits(diary, monday, 7);
+  const visits = getVisits(diary, firstDay, days.length);
   const timeOff = diary.timeOff
     .filter((block) => {
       const blockedDay = getDay(block.startsAt);
-      return blockedDay >= monday && blockedDay <= sunday;
+      return blockedDay >= firstDay && blockedDay <= lastDay;
     })
     .toSorted((first, second) => first.startsAt - second.startsAt);
 
   function getHref(otherDay: string): string {
-    return getWeekHref(otherDay, selectedClinicId);
+    return getCalendarHref(otherDay, selectedClinicId);
   }
 
   return (
     <div className="flex flex-col gap-5">
       <DateNav
-        period="week"
-        title={describeWeek(monday, sunday)}
-        distance={describeWeekDistance(monday, getMonday(today))}
-        previousHref={getHref(addDays(monday, -7))}
-        nextHref={getHref(addDays(monday, 7))}
+        period={isPhone ? "day" : "week"}
+        title={isPhone ? formatLongDay(day) : describeWeek(firstDay, lastDay)}
+        distance={
+          isPhone
+            ? describeDayDistance(getDaysBetween(today, day))
+            : describeWeekDistance(monday, getMonday(today))
+        }
+        previousHref={getHref(addDays(firstDay, -days.length))}
+        nextHref={getHref(addDays(firstDay, days.length))}
         todayHref={getHref(today)}
         day={day}
         getHref={getHref}
       />
+      {days.includes(today) ? (
+        <TodaySummary
+          visits={getVisits(diary, today, 1)}
+          sessions={getSessions(diary, today)}
+          showsLocations={showsLocations}
+          now={now}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <AddBookingSheet day={day} clinicId={selectedClinicId} />
         <BlockTimeSheet day={day} />
@@ -82,16 +104,16 @@ export function WeekScreen() {
           clinics={diary.clinics}
           selectedClinicId={selectedClinicId}
           day={day}
-          getHref={getWeekHref}
+          getHref={getCalendarHref}
         />
       </div>
 
-      <WeekGrid
-        monday={monday}
+      <CalendarGrid
+        days={days}
         visits={visits}
         sessionsByDay={sessionsByDay}
         selectedClinicId={selectedClinicId}
-        showsLocations={diary.clinics.length > 1}
+        showsLocations={showsLocations}
         timeOff={timeOff}
         now={now}
       />
@@ -99,7 +121,7 @@ export function WeekScreen() {
       {timeOff.length > 0 ? (
         <section aria-labelledby="blocked-time">
           <h2 id="blocked-time" className="type-subheading mb-2">
-            Blocked time this week
+            {isPhone ? "Blocked time on this day" : "Blocked time this week"}
           </h2>
           <ul>
             {timeOff.map((block) => (
@@ -145,6 +167,14 @@ function describeWeek(monday: string, sunday: string): string {
     return `${formatDay(monday, { day: "numeric" })} to ${end}`;
   }
   return `${formatDay(monday, { day: "numeric", month: "long" })} to ${end}`;
+}
+
+function describeDayDistance(daysAway: number): string {
+  if (daysAway === 0) return "Today";
+  if (daysAway === 1) return "Tomorrow";
+  if (daysAway === -1) return "Yesterday";
+  if (daysAway > 1) return `In ${daysAway} days`;
+  return `${-daysAway} days ago`;
 }
 
 function describeWeekDistance(monday: string, currentMonday: string): string {

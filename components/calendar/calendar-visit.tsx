@@ -1,44 +1,22 @@
 "use client";
 
-import Link from "next/link";
-
-import { DemoNotice } from "@/components/app/demo-notice";
-import { AllergyBadge } from "@/components/bookings/allergy-badge";
-import { EditBookingButton } from "@/components/bookings/edit-booking-button";
-import { StatusBadge } from "@/components/bookings/status-badge";
-import { VisitQuestion } from "@/components/bookings/visit-question";
+import { VisitDetails } from "@/components/bookings/visit-details";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { formatFee } from "@/lib/diary/fee";
-import {
-  canEditBooking,
-  canWriteDetails,
+  getAllowedChanges,
   getCurrentStatus,
   type VisitTiming,
 } from "@/lib/diary/status";
-import {
-  formatAge,
-  formatLongDay,
-  getDay,
-  getTimeOfDay,
-} from "@/lib/diary/time";
+import { getTimeOfDay } from "@/lib/diary/time";
 import type {
   Appointment,
   Clinic,
   Consultation,
   Patient,
 } from "@/lib/diary/types";
-import { getVisitHref } from "@/lib/hrefs";
 import { cn } from "@/lib/utils";
 
 import { getPositionOfTimes } from "./calendar-scale";
-import { VisitFacts } from "./visit-notes/visit-facts";
-import { VisitNotes } from "./visit-notes/visit-notes";
 
 const STATUS_CLASSES = {
   booked: "bg-primary text-primary-foreground",
@@ -47,6 +25,9 @@ const STATUS_CLASSES = {
   no_show: "bg-missed text-missed-foreground",
   cancelled: "",
 };
+// Its start time has passed, so somebody has to say whether the patient came.
+const NOT_ARRIVED_CLASSES =
+  "border border-missed bg-card font-semibold text-missed";
 
 type CalendarVisitProps = {
   appointment: Appointment;
@@ -61,7 +42,7 @@ type CalendarVisitProps = {
   today: string;
 };
 
-/** A booking in the week. Pressing it opens the details beside it. */
+/** A booking in the calendar. Pressing it opens the details beside it. */
 export function CalendarVisit({
   appointment,
   patient,
@@ -75,18 +56,14 @@ export function CalendarVisit({
   const { startsAt, endsAt } = appointment;
   const status = getCurrentStatus(appointment.status, timing);
   const start = getTimeOfDay(startsAt);
-  const end = getTimeOfDay(endsAt);
-  const age = patient.dateOfBirth
-    ? formatAge(patient.dateOfBirth, today)
-    : null;
-  const canWrite = canWriteDetails(status, timing);
+  const needsAnswer = getAllowedChanges(status, timing).includes("no_show");
 
   return (
     <Popover>
       <PopoverTrigger
         className={cn(
-          "absolute inset-x-1 cursor-pointer rounded-sm border-b border-card bg-clip-padding text-left text-xs leading-[1.125rem] outline-none hover:underline focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring data-popup-open:z-10 data-popup-open:ring-3 data-popup-open:ring-foreground",
-          STATUS_CLASSES[status],
+          "absolute inset-x-1 cursor-pointer rounded-sm border-b border-card bg-clip-padding text-left text-sm leading-[1.5rem] md:text-xs md:leading-[1.125rem] outline-none hover:underline focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring data-popup-open:z-10 data-popup-open:ring-3 data-popup-open:ring-foreground",
+          needsAnswer ? NOT_ARRIVED_CLASSES : STATUS_CLASSES[status],
         )}
         style={getPositionOfTimes(startsAt, endsAt)}
       >
@@ -104,78 +81,15 @@ export function CalendarVisit({
           ) : null}
         </span>
       </PopoverTrigger>
-      <PopoverContent
-        side="right"
-        sideOffset={8}
-        className="max-h-(--available-height) w-96 max-w-[calc(100vw-1rem)] gap-4 overflow-y-auto p-4 text-base"
-      >
-        <div className="flex flex-col items-start gap-2">
-          <div className="flex w-full items-center justify-between gap-2">
-            <span className="text-sm font-semibold">
-              {formatLongDay(getDay(startsAt))}, {start} to {end}
-            </span>
-            {canEditBooking(status, timing) ? (
-              <EditBookingButton
-                appointment={appointment}
-                patientName={patient.name}
-                // Lines the word up with the edge of the card.
-                className="-my-2 -mr-3"
-              />
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <PopoverTitle className="type-heading wrap-anywhere">
-              <Link
-                href={getVisitHref(patient.id, appointment.id)}
-                className="underline underline-offset-4 hover:decoration-2"
-              >
-                {patient.name}
-              </Link>
-            </PopoverTitle>
-            <StatusBadge status={status} timing={timing} />
-          </div>
-          {visitTypeName || age ? (
-            <PopoverDescription>
-              {visitTypeName}
-              {visitTypeName && age ? `, ${age.toLowerCase()}` : age}
-            </PopoverDescription>
-          ) : null}
-          <AllergyBadge allergies={patient.allergies} />
-        </div>
-
-        {/* Before the day of the visit there is nothing to write yet. */}
-        {timing === "later_day" ? (
-          <VisitFacts patient={patient} clinic={clinic}>
-            {appointment.feeInRupees === null ? null : (
-              <>
-                <dt>Fee</dt>
-                <dd>{formatFee(appointment.feeInRupees)}</dd>
-              </>
-            )}
-          </VisitFacts>
-        ) : (
-          <>
-            <VisitNotes
-              appointment={appointment}
-              patient={patient}
-              clinic={clinic}
-              consultation={consultation}
-              status={status}
-              timing={timing}
-            />
-            {canWrite ? <DemoNotice /> : null}
-          </>
-        )}
-
-        <div className="border-t pt-4">
-          <VisitQuestion
-            appointment={appointment}
-            patientName={patient.name}
-            status={status}
-            timing={timing}
-          />
-        </div>
-      </PopoverContent>
+      <VisitDetails
+        appointment={appointment}
+        patient={patient}
+        visitTypeName={visitTypeName}
+        clinic={clinic}
+        consultation={consultation}
+        timing={timing}
+        today={today}
+      />
     </Popover>
   );
 }

@@ -12,7 +12,7 @@ export function LockedDetails({ status }: { status: AppointmentStatus }) {
       <LockIcon aria-hidden className="size-4 shrink-0" />
       {status === "booked"
         ? "Mark as arrived to fill these in"
-        : "Locked. Press Undo in the calendar to edit"}
+        : "Locked. Press Undo in the booking to edit"}
     </p>
   );
 }

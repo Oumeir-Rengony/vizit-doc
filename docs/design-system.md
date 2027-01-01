@@ -67,8 +67,12 @@ The base size is 17px. Nothing goes below 14px.
 
 - Buttons and inputs are at least 40px high, so they work on a phone or tablet.
 - One filled button per group, for the most likely next step. The rest are outlined or plain.
-- In the week, the details of a booking ask one question, such as "Did Lucas B. come?", and the buttons are its answers. Edit sits beside the date, because it changes the booking and is not an answer.
-- In the week, the doctor writes the notes and the final fee straight into the details of a booking, while the patient is marked as arrived. In any other state they are locked: the same fields lose their line, and one short line above them says how to unlock them. After the day of the visit they stay locked, without a message. A consultation without a booking locks after the day it was written. The text to read is also the field to type in, on a ruled line, and each change is saved at once. Do not add a separate view for editing.
+- The calendar is the first page. There is no separate home page, because a second list of today's bookings is a second way to do the same work. What a doctor needs at a glance is the summary of today above the calendar.
+- On a phone the calendar shows one day at a time, and an hour is taller so that a booking is easier to press. From 48rem up it shows the week. The bookings and their details work the same in both.
+- A booking changes in one place only: its details (`VisitDetails`), which open beside it. Do not add a second way.
+- A booking whose start time has passed without an answer is white with a wine outline, so that it does not look like one still to come.
+- The details of a booking ask one question, such as "Did Lucas B. come?", and the buttons are its answers. Edit sits beside the date, because it changes the booking and is not an answer.
+- The doctor writes the notes and the final fee straight into the details of a booking, while the patient is marked as arrived. In any other state they are locked: the same fields lose their line, and one short line above them says how to unlock them. After the day of the visit they stay locked, without a message. A consultation without a booking locks after the day it was written. The text to read is also the field to type in, on a ruled line, and each change is saved at once. Do not add a separate view for editing.
 - Lists are rows with a line between them, not cards. A card is for a group of facts, such as the summary of a patient.
 - Forms open in a panel on the right, so the diary stays in place behind them.
 - On a small screen, the main menu sits along the bottom.

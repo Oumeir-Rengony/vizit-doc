@@ -42,13 +42,6 @@ export function findSessionAt(
   );
 }
 
-/** Such as "08:30 to 12:30, then 16:00 to 19:00, usually at Belle Rose". */
-export function describeSessions(sessions: Session[]): string {
-  const times = sessions.map(({ start, end }) => `${start} to ${end}`);
-  const clinicNames = new Set(sessions.map((session) => session.clinic.name));
-  return `${times.join(", then ")}, usually at ${[...clinicNames].join(" and ")}`;
-}
-
 /** The breaks on a date that overlap the time between two points. */
 export function getBreaksDuring(
   sessions: Session[],

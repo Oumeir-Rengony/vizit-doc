@@ -2,25 +2,34 @@ import { getTimeOfDay, toMinutes } from "@/lib/diary/time";
 
 export const FIRST_HOUR = 7;
 export const LAST_HOUR = 20;
-export const HOUR_HEIGHT = 76;
-export const CALENDAR_HEIGHT = (LAST_HOUR - FIRST_HOUR) * HOUR_HEIGHT;
+
+/** Sets the height of an hour. A day on a phone is taller, to suit a finger. */
+export const SCALE_CLASSES = "[--hour-height:112px] md:[--hour-height:76px]";
+export const CALENDAR_HEIGHT = getHeightOfHours(LAST_HOUR - FIRST_HOUR);
 
 // Room for one line of text, even for a very short booking.
-const SMALLEST_HEIGHT = 18;
+const SMALLEST_HEIGHT = "18px";
 
-export type CalendarPosition = { top: number; height: number };
+export type CalendarPosition = { top: string; height: string };
 
-/** How far down the calendar a time such as "08:30" is, in pixels. */
-export function getOffset(timeOfDay: string): number {
+/** For use inside an element with `SCALE_CLASSES`. */
+export function getHeightOfHours(hours: number): string {
+  return `calc(var(--hour-height) * ${hours})`;
+}
+
+/** How far down the calendar a time such as "08:30" is, in hours. */
+export function getHoursFromTop(timeOfDay: string): number {
   const hoursFromTop = toMinutes(timeOfDay) / 60 - FIRST_HOUR;
-  const offset = hoursFromTop * HOUR_HEIGHT;
-  return Math.min(Math.max(offset, 0), CALENDAR_HEIGHT);
+  return Math.min(Math.max(hoursFromTop, 0), LAST_HOUR - FIRST_HOUR);
 }
 
 export function getPosition(start: string, end: string): CalendarPosition {
-  const top = getOffset(start);
-  const height = Math.max(getOffset(end) - top, SMALLEST_HEIGHT);
-  return { top, height };
+  const startHours = getHoursFromTop(start);
+  const height = getHeightOfHours(getHoursFromTop(end) - startHours);
+  return {
+    top: getHeightOfHours(startHours),
+    height: `max(${height}, ${SMALLEST_HEIGHT})`,
+  };
 }
 
 export function getPositionOfTimes(
