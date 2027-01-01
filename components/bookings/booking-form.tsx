@@ -312,7 +312,23 @@ export function BookingForm({
               />
             </Field>
           </div>
-        ) : null}
+        ) : (
+          <Field>
+            <FieldLabel htmlFor="booking-fee">Fee, Rs</FieldLabel>
+            <Input
+              id="booking-fee"
+              name="fee"
+              type="number"
+              min={0}
+              aria-describedby="booking-fee-hint"
+              value={fee}
+              onChange={(event) => handleFeeChange(event.target.value)}
+            />
+            <FieldDescription id="booking-fee-hint">
+              You can leave it empty until you know it.
+            </FieldDescription>
+          </Field>
+        )}
         <Field>
           <FieldLabel htmlFor="booking-day">Date</FieldLabel>
           <Input

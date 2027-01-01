@@ -23,7 +23,7 @@ export type BookingDetails = {
   source: BookingSource;
   /** Null when Setup has no visits to choose from. */
   visitTypeId: number | null;
-  /** Null when there is no visit. */
+  /** Null when it is not known yet. Only possible without a visit. */
   feeInRupees: number | null;
   clinicId: number | null;
   day: string;
