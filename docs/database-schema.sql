@@ -1,8 +1,9 @@
 -- VizitDocter database schema, for PostgreSQL 16 or later.
 -- docs/database-design.md explains the decisions behind it.
 --
--- Every record belongs to one doctor. Each key starts with doctor_id, so a
--- booking can never point to another doctor's patient, location or visit type.
+-- Every record belongs to one doctor. The keys of the diary tables start with
+-- doctor_id, so a booking can never point to another doctor's patient, location
+-- or visit type.
 
 -- Lets one constraint compare ordinary columns and time ranges together.
 CREATE EXTENSION IF NOT EXISTS btree_gist;
@@ -18,6 +19,28 @@ CREATE TABLE doctors (
     council_number  text NOT NULL UNIQUE
                     CHECK (length(council_number) BETWEEN 1 AND 40),
     created_at      timestamptz NOT NULL DEFAULT now()
+);
+
+
+-- Links an account at the sign-in service to a doctor. This is the only table
+-- that knows about the service, so changing it leaves the other tables alone.
+CREATE TABLE doctor_logins (
+    -- The sign-in service. Allow a new one here before moving to it.
+    provider          text NOT NULL
+                      CONSTRAINT doctor_logins_known_provider
+                      CHECK (provider IN ('neon')),
+    -- The ID that the service gave the account. It is text because each service
+    -- has its own format. It has no foreign key to the service's own tables, so
+    -- that those can be removed.
+    provider_user_id  text NOT NULL
+                      CHECK (length(provider_user_id) BETWEEN 1 AND 255),
+    doctor_id         bigint NOT NULL REFERENCES doctors,
+    created_at        timestamptz NOT NULL DEFAULT now(),
+
+    -- An account can only ever open one doctor's diary.
+    PRIMARY KEY (provider, provider_user_id),
+    -- A doctor can have a login at two services while moving between them.
+    CONSTRAINT doctor_logins_one_per_provider UNIQUE (doctor_id, provider)
 );
 
 

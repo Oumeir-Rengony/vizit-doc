@@ -8,6 +8,7 @@ It needs PostgreSQL 16 or later, with the `btree_gist` extension.
 
 ```mermaid
 erDiagram
+    doctors ||--o{ doctor_logins : "signs in with"
     doctors ||--o{ locations : "works at"
     doctors ||--o{ visit_types : offers
     doctors ||--o{ time_off : blocks
@@ -25,6 +26,11 @@ erDiagram
         text name
         text specialty
         text council_number UK
+    }
+    doctor_logins {
+        text provider PK "such as neon"
+        text provider_user_id PK
+        bigint doctor_id FK
     }
     locations {
         bigint doctor_id PK, FK
@@ -99,17 +105,44 @@ erDiagram
     }
 ```
 
-`doctors`, `patients`, `appointments` and `consultations` also have a `created_at`.
+`doctors`, `doctor_logins`, `patients`, `appointments` and `consultations` also have a `created_at`.
 
 ## Main decisions
 
 ### Every record belongs to one doctor
 
-Every key starts with `doctor_id`. The database refuses a booking that points to another doctor's patient, location or visit type, even if the code has a mistake.
+The key of every diary table starts with `doctor_id`. The database refuses a booking that points to another doctor's patient, location or visit type, even if the code has a mistake.
 
 This protects links between records. It does not limit who can read them: every query still has to filter by the doctor who is signed in.
 
 If two doctors treat the same person, each has their own patient record. Neither can see the other's notes.
+
+### Sign-in is kept apart from the diary
+
+Neon's Managed Better Auth handles accounts, passwords and sessions, in its own `neon_auth` schema. `doctor_logins` links each account to a doctor. Every other table uses `doctors.id` and knows nothing about the sign-in service, so the service can change without touching patients, bookings or notes.
+
+To keep it that way:
+
+- Never store the service's user ID outside `doctor_logins`.
+- Never add a foreign key to the `neon_auth` schema.
+- In the code, only one function turns the signed-in account into a doctor. Everything else calls that function.
+
+For every request, the server finds the doctor from the account:
+
+```sql
+SELECT doctor_id
+FROM doctor_logins
+WHERE provider = 'neon' AND provider_user_id = $1;
+```
+
+An account without a row here can't see any diary, even if its password is correct. Accounts are not linked by email address, because someone else could sign up with a doctor's email before it is verified.
+
+To move to another service, such as Clerk:
+
+1. Allow `'clerk'` in the `doctor_logins_known_provider` constraint.
+2. Create the accounts at Clerk, and add a `'clerk'` row for each doctor. The `'neon'` rows can stay until the move is finished.
+3. Change the code to use Clerk.
+4. Delete the `'neon'` rows, and then turn off Neon's sign-in.
 
 ### The database stops double bookings
 
@@ -233,9 +266,8 @@ When a constraint refuses a change, use its name to choose the message. For exam
 
 ## Scope
 
-- **Only the doctor signs in.** There are no receptionists or shared practices, so there are no tables for users and their access.
+- **Only the doctor signs in.** There are no receptionists or shared practices, so there are no tables for roles or shared access.
 - **Medical notes work as in the app today.** They can only change on the day itself. During that day, saving over a consultation or deleting it loses the earlier text.
 - **Payments are not recorded.** A booking has a fee, but nothing says whether the patient paid it.
 - **A consultation without a booking has no fee.** The app doesn't ask for one.
-
-Sign-in is not part of this design, because it depends on the service you choose. It will need a link from each account to a row in `doctors`.
+- **Doctors can't sign up by themselves.** Someone adds the account, the row in `doctors` and the row in `doctor_logins` for them.
