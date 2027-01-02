@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Only the basic journeys for now. The diary lives in the memory of the tab, so
-// there is no saved data, sign-in or server to test yet.
+// there is no saved data to test yet. These start signed in as the test doctor.
 
 // A Wednesday morning in the demo diary. The demo data is made from this date,
 // so it is the same on every run.

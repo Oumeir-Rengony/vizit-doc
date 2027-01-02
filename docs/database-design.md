@@ -1,6 +1,6 @@
 # VizitDocter database design
 
-The app has no backend yet. This is the design for when it gets one. The tables are in [database-schema.sql](database-schema.sql), and they match the types in [lib/diary/types.ts](../lib/diary/types.ts) closely.
+Only sign-in uses the database so far, through `doctors` and `doctor_logins`. The diary still lives in the browser. This is the design for all of it. The tables are in [database-schema.sql](database-schema.sql), and they match the types in [lib/diary/types.ts](../lib/diary/types.ts) closely.
 
 It needs PostgreSQL 16 or later, with the `btree_gist` extension.
 
@@ -125,7 +125,7 @@ To keep it that way:
 
 - Never store the service's user ID outside `doctor_logins`.
 - Never add a foreign key to the `neon_auth` schema.
-- In the code, only one function turns the signed-in account into a doctor. Everything else calls that function.
+- In the code, only `lib/auth/signed-in-doctor.ts` turns the signed-in account into a doctor. Everything else calls `requireDoctor`.
 
 For every request, the server finds the doctor from the account:
 

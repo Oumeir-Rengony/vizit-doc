@@ -92,7 +92,7 @@ When reporting test speed, state the worker count, the environment, and whether 
 
 ## 7. Project details
 
-**Scope:** the whole app. It is a static site without a backend: the diary lives in the memory of the browser tab, and reloading starts again from the demo data. There are no requests to mock yet, so MSW is not installed.
+**Scope:** the whole app. Only sign-in uses a server and a database. The diary still lives in the memory of the browser tab, and reloading starts again from the demo data. Vitest replaces the sign-in service with `vi.mock`, so MSW is not installed.
 
 **Test locations**
 
@@ -118,7 +118,7 @@ When reporting test speed, state the worker count, the environment, and whether 
 | Lint | `npm run lint` |
 | Build | `npm run build` |
 
-Before the first end-to-end run, install the browser with `npx playwright install chromium`.
+Before the first end-to-end run, install the browser with `npx playwright install chromium`. The tests also need the settings in `.env.local`, described in `README.md`.
 
 **Writing a test here**
 
@@ -128,13 +128,14 @@ Before the first end-to-end run, install the browser with `npx playwright instal
 
 **Critical end-to-end journeys**
 
-Only the basic flow is covered until there is a database:
+Only sign-in and the basic flow are covered until the diary is in the database:
 
 - Each main page opens from the menu. This needs the real router and the production build.
 - A booking is made, the patient arrives, and the visit is written up and finished. This needs real focus, popovers and navigation between pages.
 - A patient is added and found again in the list.
+- A doctor signs in and out. A wrong password is refused, a signed-out visitor is sent to the login page, and an account without a doctor sees no diary.
 
-**End-to-end environment:** Playwright builds the site and serves it on port 3100. The browser clock is set to a fixed date, so the demo diary is the same on every run. Each test has its own tab, so there is nothing to reset.
+**End-to-end environment:** Playwright builds the site and serves it on port 3100, with the Neon database of `.env.local`. `playwright/sign-in.setup.ts` signs in once as a made-up doctor, and the other tests reuse that session. Never use a real account or a database with real patients. The browser clock is set to a fixed date, so the demo diary is the same on every run. Each test has its own tab, so there is nothing to reset.
 
 **CI:** none yet. Run every check by hand.
 

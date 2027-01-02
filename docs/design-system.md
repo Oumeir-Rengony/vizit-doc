@@ -78,6 +78,7 @@ The base size is 17px. Nothing goes below 14px.
 - Lists are rows with a line between them, not cards. A card is for a group of facts, such as the summary of a patient.
 - Forms open in a panel on the right, so the diary stays in place behind them.
 - On a small screen, the main menu sits along the bottom.
+- The pages outside the diary, such as the login page, show only the logo and one narrow column. They have no menu, demo bar or footer.
 - The demo bar is solid ink and stays at the top while scrolling. It is loud without borrowing a status colour. Every form that saves something also shows `DemoNotice` just above its button, because a form can cover the bar. Remove both when the diary saves real data.
 
 ## Writing
